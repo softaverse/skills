@@ -81,6 +81,7 @@ themselves have no runtime.
   - [**Voice Polish**](./skills/voice-polish) — polish a voiceover or podcast recording with an ffmpeg vocal chain: even out tone and level differences between clips, audition presets at matched loudness, tweak, and master to a platform loudness target.
 - **Video production**
   - [**YouTube Production**](./skills/youtube-production) — plan a YouTube episode from brief to a line-numbered script and a storyboard that reuses your HyperFrames animation library (Stage A; voice retiming and DaVinci assembly in progress).
+  - [**Storytelling Coach**](./skills/storytelling-coach) — coach yourself, step by step, into telling your own experiences as stories people remember: dig the raw material one question at a time, retell it, then drill a 15-second suspense opening, before/after description instead of adjectives, and a one-line takeaway — plus a 3-minute daily warm-up, with practice state and a story bank kept as notes in `STORYTELLING_DIR`. Coaches, never ghostwrites.
 <!-- END SKILLS -->
 
 ## Using these skills locally
