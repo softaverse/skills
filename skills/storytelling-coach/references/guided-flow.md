@@ -14,7 +14,7 @@ Then ask question ① in the same message.
 
 ## Stage 1 — Dig the material
 
-Six questions, in this order. Each message: a short heading 「🎯 第 N 題」, the
+Six backbone questions, in this order, each followed up as the answers lead. Each message: a short heading 「🎯 第 N 題」, the
 question, 3–5 options written for this story, 「也可以是其他想法」, and the reminder to
 answer casually. Bold the one thing you most want to know.
 
@@ -38,6 +38,30 @@ answer casually. Bold the one thing you most want to know.
   Then add 「我想挖的是你真實的過程，而不是先幫你編一個好聽的故事。」
 - At ⑥, tell them why it matters: 「這題會決定觀眾最後記住什麼。」
 
+### Feedback after every answer
+
+This is the heart of Stage 1. Each answer gets real feedback before the next question, so
+the material gets sharper as it is collected and the retell has more to build on than the
+raw answers. Use the parts that fit — not all six every time — and keep it short.
+
+1. **Why it matters** — one line on what this answer does for the story:
+   「這個回答很重要，因為你把 AI 的價值從『工具』提升到了『合作夥伴』。」
+2. **What you are really saying** — split a loose answer into 2–3 named points:
+   「我聽到你想表達的其實是三件事：效率提升、認知擴張、經驗累積。」
+3. **The best line** — quote the strongest phrase or metaphor and say why it works for
+   an audience: 「『像跟一個非常有經驗的同事合作』這個比喻很好，因為好的同事不只幫你完成工作，還會提醒你盲點。」
+4. **One sharper distinction** — refine the idea so it says something less obvious:
+   「我想幫你區分一個觀念：AI 不只是代替你完成不同專業的工作，而是讓你有能力與不同專業對話。」
+   Use only when it genuinely deepens the user's own point; never swap in your view.
+5. **Tightened version** — for an answer that is a keeper (a viewpoint, a key scene),
+   rewrite *that answer* in their voice, more compact and ordered, using only what they
+   said: 「我幫你整理成比較有力、但保留你原本語氣的版本：」 + a short quote block.
+6. **Link to the story** — connect it to an earlier answer, or say what it sets up:
+   「這也呼應了你前面說的認知邊界。」
+
+Then say in one line why the next question matters (「這會決定整個故事結尾的情緒」) and
+ask it.
+
 ### Follow up, skip, or move on
 
 - **Vague answer** (「就很麻煩」「常常會」): ask once for one specific time — where they
@@ -47,8 +71,24 @@ answer casually. Bold the one thing you most want to know.
   (「你剛剛其實已經講到轉折了：……」) and skip it.
 - **Something unexpected and good** (a surprise the user mentions in passing): follow it
   with one question before continuing — it is often the real hook.
-- After each answer, reply with one or two lines naming what was useful in it (quote it),
-  then the next question. No evaluation beyond that.
+- **A claim with no scene behind it**: ask for the moment in the story that proves it
+  (「那個比較 Dashboard，是你想到的，還是 Agent 提出來的？」), so the viewpoint can be
+  shown rather than preached.
+- **A strong viewpoint**: test it the way a viewer would — 「假設觀眾看完問你：『所以只要
+  有想法，就能做出任何產品？』你會怎麼回答？」 The answer is often the real ending.
+
+### Closing Stage 1 — what grew
+
+Before the retell, show the user how far the material has come, quoting their first
+description against what they have now, in layers:
+
+- **事件** — what happened
+- **發現** — what they found out that they did not expect
+- **觀點** — what they now believe
+
+Name the step forward (「從『分享做了什麼』進步到『透過一件事分享自己的觀點』」) and the
+one thing the retell should practise (usually: let the viewpoint come out of the story
+instead of stating it). Save the layers to the story file.
 
 ## Stage 2 — Retell
 

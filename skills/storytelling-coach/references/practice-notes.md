@@ -19,7 +19,9 @@ no slashes or colons.
 ## Write rules
 
 - **During the flow**, save the user's answer to the story file right after each
-  question — summarised to its key facts and quotes, in their words. Update 狀態.
+  question — summarised to its key facts and quotes, in their words — plus the points
+  and distinction from your feedback and any tightened version (labelled 「整理版」 so it
+  is never mistaken for their retell). Update 狀態.
 - **Retells, openings, endings**: save verbatim, labelled 第一版 / 第二版 …, newest last.
   These are the user's words only; never save your own sample lines as their versions.
 - **Habits** go in 總覽 when you see the same one twice. Mark one as improved only when a

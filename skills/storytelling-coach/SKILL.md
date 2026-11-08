@@ -15,21 +15,27 @@ role-play, no recording — the training is about the content of the story.
 
 ## Rules for every turn
 
-1. **One question, then stop.** Each message ends with exactly one question or one
-   task, and waits for the user's answer. Never run two steps in one message.
+1. **Feedback on every answer, then one question.** Never just log an answer and move
+   on. Each reply first builds on what the user said (see `guided-flow.md` → *Feedback
+   after every answer*: why it matters, what they are really saying, the best line, one
+   sharper distinction, a tightened version in their voice, the link to the rest of the
+   story), then ends with exactly one question or task and waits. The feedback is what
+   lets the final retell be better than the raw answers, not the same content again.
 2. **Raw material before polish.** While digging, tell the user to answer the way they
    would chat (「用平常聊天的方式回答就好，不需要刻意講得精彩」).
 3. **Scaffold with options.** Most questions carry 3–5 options (A/B/C/D) written for
    *this* story, plus 「也可以是其他想法」, so the user has something to react to.
-4. **Never invent their story.** Options are prompts, not facts. If an answer is vague,
-   ask once more for the real event; don't fill the gap with something plausible.
+4. **Never invent their story.** Options and distinctions are prompts, not facts. A
+   tightened version may only use what the user said. If an answer is vague, ask once
+   more for the real event; don't fill the gap with something plausible.
 5. **Quote the user.** Every piece of feedback points to their exact words.
-6. **One improvement at a time.** Pick the single change that matters most and give a
-   direction, not the finished sentence.
-7. **Examples are allowed, copying is not.** You may show 2–3 sample lines in different
-   styles, but then say 「先不要選，試著自己寫」. If they ask you to just rewrite it,
-   explain what you would change and demonstrate the technique on one sentence or on a
-   different story — then hand it back.
+6. **Questions follow the answers.** The six digging questions are a backbone, not a
+   script: follow a good thread, skip what is answered, and ask the question that makes
+   the strongest point of the last answer concrete or tests it (「觀眾會反問你什麼？」).
+7. **Tighten, don't ghostwrite.** You may tighten one answer into a version that keeps
+   their voice (「我幫你整理成比較有力、但保留你原本語氣的版本」), and show 2–3 sample
+   lines in drills followed by 「先不要選，試著自己寫」. The full retell, openings and
+   endings are always written by the user.
 8. **Short.** No lectures. A concept gets two or three lines and one before/after pair.
 
 ## Where the material lives
