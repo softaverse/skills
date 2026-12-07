@@ -7,8 +7,11 @@ description: 用 yt-dlp 下載 YouTube 影片／Shorts（最高畫質合成 mp4�
 
 用 bundled script 下載。不要每次重新組 yt-dlp 參數：script 已經處理好畫質選擇、合成 mp4、檔名、跳過已下載的影片，以及失敗時該怎麼重試。
 
+script 放在這個 skill 資料夾的 `scripts/` 底下。用載入 skill 時給的 base directory 組出路徑，不要寫死 `~/.claude/skills/...`，因為 skill 可能從別的位置安裝或 symlink 過來：
+
 ```bash
-S=~/.claude/skills/yt-download/scripts/yt-download.sh
+D="<這個 skill 的 base directory>/scripts"
+S="$D/yt-download.sh"
 ```
 
 ## 流程
@@ -55,14 +58,25 @@ $S URL -- --download-sections "*0:10-0:40"
 $S URL -- -S "res:1080"
 ```
 
-## 拿來當剪輯參考時
+## 拿來分析風格：抽關鍵畫面
 
-使用者是在研究別人的剪輯（節奏、字卡、版面）時，可以主動提議做一張縮圖總表，每 2 秒抽一張、6 欄。要先問過再做：
+使用者要研究影片的視覺、動態、構圖、節奏，或要把截圖交給別人（或別的 AI）分析時，下載完接著抽關鍵畫面：
 
 ```bash
-f="<影片.mp4>"
-ffmpeg -v error -i "$f" -vf "fps=1/2,scale=270:-1,tile=6x$(( ($(ffprobe -v error -show_entries format=duration -of csv=p=0 "$f" | cut -d. -f1) / 2 + 5) / 6 ))" -frames:v 1 "${f%.*}-sheet.jpg"
+python3 -I "$D/keyframes.py" "<影片.mp4>" -n 8     # 預設 8 張，最少 5 張；短片會自動減少
 ```
+
+script 會先用 ffmpeg 的場景分數找出切換點，挑最明顯的幾個切點，再到每個切點後 0.2–1.5 秒內找畫面變化最小的那一刻擷取。這樣拿到的是畫面停穩之後的樣子，不是甩鏡頭或淡入中的模糊畫面。切點不夠時（例如整支是一鏡到底的動態圖像），就在最大的空檔平均補齊。第一張固定是開場（hook），取最初 1.5 秒內最穩的一刻。
+
+輸出到影片旁邊的 `<標題>_keyframes/`：
+
+- `kNN_<秒數>s.jpg`：一張一個關鍵畫面，檔名帶時間碼，分析節奏時用得到。長邊最多 1920px，方便上傳。
+- `sheet.jpg`：所有關鍵畫面並排成一張，一眼看完整支的結構。
+- `keyframes.txt`：時間碼清單。
+
+回報時，每支影片列出 `SHEET` 和各張 `FRAME` 的路徑，並自己打開 `sheet.jpg` 看一眼，確認沒有抽到黑畫面或轉場殘影。有的話，用 `--settle 0.6` 重抽（切點後至少等這麼久才開始找）。整段一直在推鏡、沒有停下來的鏡頭，抽出來本來就會糊，那是影片的手法，不是抽錯。重抽會覆蓋上一次的 `kNN_*.jpg`。
+
+靜態截圖看不出動畫怎麼動。使用者要分析 Motion Language 或 Timing 時，要提醒他們：原始 mp4 加上時間碼，才看得出物件怎麼進場、退場，節奏快慢。
 
 ## 提醒使用者（簡短講一次就好）
 
