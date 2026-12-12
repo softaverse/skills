@@ -1,27 +1,52 @@
-# Agent Permission Audit Skill
+# Agent Permission Audit
 
-檢查你的 AI Agent 權限設定，找出提示詞注入與過度授權風險，輸出風險等級和優先修法。只讀檢查，不會自行修改你的設定。
+Checks an AI agent's permission setup for prompt-injection and over-permission risks — tool scope, confirmation before sending or deleting, isolation of untrusted content, logging, and connected-account access — then reports each item as pass / gap / can't tell, with a one-line fix per gap, an overall risk level (low / medium / high), and the top three fixes. Read-only: it never changes your settings and never prints secret values.
 
-## 安裝（選一種）
+Part of [softaverse/skills](../../README.md).
 
-**方式一：一行指令（Claude Code）**
+## Install
+
+Install just this skill with the [`skills` CLI](https://github.com/vercel-labs/skills) (needs Node.js 18+):
 
 ```bash
-mkdir -p ~/.claude/skills/agent-permission-audit && curl -o ~/.claude/skills/agent-permission-audit/SKILL.md https://raw.githubusercontent.com/softaverse/skills/main/skills/agent-permission-audit/SKILL.md
+# For all your projects (user level), into Claude Code
+npx skills add softaverse/skills --skill agent-permission-audit -g -a claude-code
+
+# For the current project only
+npx skills add softaverse/skills --skill agent-permission-audit -a claude-code
 ```
 
-**方式二：放進專案**
+Swap `claude-code` for another agent (`cursor`, `codex`, …), repeat `-a` for several, or leave `-a` out to pick interactively.
 
-把 [SKILL.md](SKILL.md) 下載後放到專案的 `.claude/skills/agent-permission-audit/SKILL.md`。
+<details>
+<summary>Manual install (without npx)</summary>
 
-**方式三：直接貼給 AI**
+Copy this folder into your agent's skills directory — for Claude Code, `~/.claude/skills/` (all projects) or `.claude/skills/` (one project):
 
-把 [SKILL.md](SKILL.md) 的內容整段貼給你的 AI 助理，它就能照清單檢查。
+```bash
+git clone --depth 1 https://github.com/softaverse/skills.git /tmp/softaverse-skills
+cp -R /tmp/softaverse-skills/skills/agent-permission-audit ~/.claude/skills/
+```
 
-## 使用
+</details>
 
-裝好後對 agent 說一句：
+## Requirements
 
-> 幫我檢查這個 agent 的權限設定。
+None — this skill is plain instructions; it runs anywhere your agent does.
 
-它會逐項檢查：工具範圍、對外傳送確認、破壞性操作確認、資料隔離、外部指令防護、操作紀錄、帳號授權盤點，最後給你風險等級（低／中／高）和優先修的前三項。
+## Usage
+
+Ask in plain words — the agent loads the skill when your request matches it:
+
+- “Audit this agent's permissions.”
+- “幫我檢查這個 agent 的權限設定”
+- “Is my Claude Code setup safe against prompt injection?”
+
+In Claude Code you can also call it directly with `/agent-permission-audit`.
+
+## Update or remove
+
+```bash
+npx skills update agent-permission-audit
+npx skills remove agent-permission-audit
+```

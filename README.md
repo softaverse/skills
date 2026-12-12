@@ -113,6 +113,8 @@ npx skills remove yt-download
 - **Planning and skill authoring**
   - [**Idea to Product**](./skills/idea-to-product) — turn product ideas into concise, actionable plans and implementation roadmaps.
   - [**Route Skill References**](./skills/route-skill-references) — refactor a bloated skill into a lean `SKILL.md` plus on-demand reference files.
+- **Security**
+  - [**Agent Permission Audit**](./skills/agent-permission-audit) — audit an AI agent's permissions for prompt-injection and over-permission risks, and report a risk level with the top fixes; read-only.
 - **System maintenance**
   - [**Disk Audit**](./skills/disk-audit) — scan a macOS disk for reclaimable space and report a tiered cleanup list with commands. **needs:** macOS.
 - **Audio and video**
