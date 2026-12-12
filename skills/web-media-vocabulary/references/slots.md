@@ -1,67 +1,73 @@
-# 版位
+# Slots (版位)
 
-素材是為了某個位置找的。先確定位置，比例、尺寸、要不要留白、能不能用圖庫都跟著決定。`search.py --slot <key>` 會套用下表的預設值，`fetch.py` 依版位決定下載寬度。
+Media is found for a place on the page. Settle the place first; ratio, size, whether it
+needs empty space, and whether stock may be used at all follow from it.
+`search.py --slot <key>` applies the defaults below, and `fetch.py` picks the download
+width by slot.
 
-| key | 版位 | 類型 | 桌機比例 | 手機比例 | 最小來源寬度 | 下載寬度 |
+| key | Slot | Kind | Desktop ratio | Phone ratio | Min source width | Download width |
 |---|---|---|---|---|---|---|
-| `hero` | 首頁主視覺 | 照片 | 16:9 | 4:5 | 1920 | 2400 |
-| `herovideo` | 首頁背景影片 | 影片 | 16:9 | 9:16 | 1280 | 1920 |
-| `banner` | 橫幅／區塊背景 | 照片 | 21:9 | 4:5 | 1920 | 2400 |
-| `feature` | 功能／區塊配圖 | 照片 | 4:3 | 4:3 | 1200 | 1600 |
-| `card` | 卡片縮圖 | 照片 | 4:3 | 4:3 | 800 | 1000 |
-| `cover` | 文章封面 | 照片 | 16:9 | 16:9 | 1200 | 1600 |
-| `og` | 社群分享圖 | 照片 | 1200:630 | 同左 | 1200 | 1200 |
-| `avatar` | 頭像／團隊 | 照片 | 1:1 | 1:1 | 400 | 600 |
-| `texture` | 背景紋理 | 照片 | 1:1 | 1:1 | 1600 | 1600 |
-| `illustration` | 插畫 | 插畫 | 4:3 | 4:3 | 800 | 1200 |
-| `icons` | 圖示 | 圖示 | — | — | — | SVG |
+| `hero` | home key visual (首頁主視覺) | photo | 16:9 | 4:5 | 1920 | 2400 |
+| `herovideo` | home background video (首頁背景影片) | video | 16:9 | 9:16 | 1280 | 1920 |
+| `banner` | banner / section background (橫幅／區塊背景) | photo | 21:9 | 4:5 | 1920 | 2400 |
+| `feature` | feature / section image (功能／區塊配圖) | photo | 4:3 | 4:3 | 1200 | 1600 |
+| `card` | card thumbnail (卡片縮圖) | photo | 4:3 | 4:3 | 800 | 1000 |
+| `cover` | article cover (文章封面) | photo | 16:9 | 16:9 | 1200 | 1600 |
+| `og` | social share image (社群分享圖) | photo | 1200:630 | same | 1200 | 1200 |
+| `avatar` | avatar / team (頭像／團隊) | photo | 1:1 | 1:1 | 400 | 600 |
+| `texture` | background texture (背景紋理) | photo | 1:1 | 1:1 | 1600 | 1600 |
+| `illustration` | illustration (插畫) | illustration | 4:3 | 4:3 | 800 | 1200 |
+| `icons` | icons (圖示) | icon | — | — | — | SVG |
 
-不在表上的位置可以自己取名，加 `--kind` 和 `--ratio`：`--slot about --slot-label "關於我們大圖" --kind photo --ratio 3:2`。
+A place not in the table can be named freely with `--kind` and `--ratio`:
+`--slot about --slot-label "About page image" --kind photo --ratio 3:2`. Write the slot
+label in the user's language.
 
-## 各版位要注意的事
+## What to watch per slot
 
-### `hero`／`banner`：要放標題的大圖
-- **留白**：標題會蓋在圖上，主體要偏一邊，另一邊是乾淨的負空間（`negspace`）。在比較頁開「疊上標題」看。
-- **手機裁切**：桌機 16:9 的圖，在手機上常被裁成 4:5，主體可能被切掉。比較頁切到「手機比例」看。裁了就不行的話，實作時用 `<picture>` 給手機另一張圖（art direction），或用 `object-position` 指定焦點。
-- **文字對比**：圖上的文字至少要 4.5:1。大部分照片都需要加一層漸層遮罩。
-- **尺寸**：2400px 寬才撐得起 2x 的大螢幕。來源只有 1280px（Pixabay 一般帳號）的，不適合當 Hero。
-- **LCP**：Hero 圖通常是頁面最大的元素，不要 lazy load，要 `fetchpriority="high"`。
+### `hero` / `banner`: large images carrying a headline
+- **Empty space**: the headline sits on the image, so the subject should be off to one side with clean negative space on the other (`negspace`). Check with the headline overlay on the board.
+- **Phone crop**: a 16:9 desktop image is often cropped to 4:5 on phones and the subject may be cut off. Switch the board to the phone ratio. If the crop breaks it, use `<picture>` with a separate phone image (art direction), or set the focal point with `object-position`.
+- **Text contrast**: text on images needs at least 4.5:1. Most photos need a gradient scrim.
+- **Size**: 2400 px wide is what a 2x large screen needs. Sources capped at 1280 px (a standard Pixabay account) don't suit a hero.
+- **LCP**: the hero image is usually the page's largest element; never lazy-load it, and use `fetchpriority="high"`.
 
 ### `herovideo`
-規格與壓縮見 `video.md`。一定要有 poster；手機與減少動態時只顯示 poster。
+Spec and compression are in `video.md`. Always provide a poster; phones and reduced
+motion show only the poster.
 
-### `feature`／`card`：一組並排的圖
-- **整組一致**比單張好看更重要：光線、色調、遠近要接近。最好同一次搜尋、同一個方向挑。
-- 卡片縮圖很小，細節多的圖（空拍、微距）縮小後看不出內容。
+### `feature` / `card`: a set of images side by side
+- **Consistency across the set** matters more than any single image: similar light, tone, and distance. Ideally pick from the same search and the same direction.
+- Card thumbnails are small; detailed images (aerials, macros) become unreadable when shrunk.
 
-### `og`：社群分享圖
-- 1200×630，Facebook、LINE、X、Slack 預覽都用這張。
-- 通常會在圖上疊網站名稱或文章標題，所以也要留白。
-- 不能 lazy load，也不能用需要 JavaScript 的網址；Unsplash 的 CDN 連結可以直接用。
+### `og`: social share image
+- 1200×630; previews on Facebook, LINE, X, and Slack all use it.
+- The site name or article title is usually overlaid, so it also needs empty space.
+- Can't be lazy-loaded or use a URL that needs JavaScript; Unsplash CDN links work directly.
 
-### `avatar`：頭像
-- 只能用在「示意」：產品截圖裡的假使用者、留言區 UI 示範。
-- **不能**用在團隊介紹、客戶見證、評價、作者簡介。真人頁面一律用真人照片；還沒有照片時，用插畫頭像或首字母頭像。
+### `avatar`
+- Only for illustration purposes: fake users inside product screenshots, comment-UI demos.
+- **Never** for team pages, client testimonials, reviews, or author bios. Real-person pages always use real photos; until there are photos, use illustrated or initial avatars.
 
 ### `texture`
-- 對比要低，上面才放得下文字。實作時常再疊一層品牌色遮罩（`overlay`）或降低透明度。
-- 很多「紋理」用 CSS 做得出來（雜訊、漸層、格線），比圖片輕。先問值不值得用一張圖。
+- Keep contrast low so text can sit on top. In the build it often gets a brand-colour overlay (`overlay`) or reduced opacity.
+- Many "textures" can be made with CSS (noise, gradients, grids) and weigh less than an image. Ask first whether an image is worth it.
 
 ### `illustration`
-- 空狀態、404、引導流程、抽象概念。風格見 `illustration.md`。
+- Empty states, 404s, onboarding, abstract concepts. Styles are in `illustration.md`.
 
 ### `icons`
-- 選的是一整套，見 `icons.md`。
+- You are choosing a whole set; see `icons.md`.
 
-## 不要用圖庫的地方
+## Where not to use stock (不要用圖庫的地方)
 
-這些位置放圖庫素材會讓人誤會，或根本找不到：
+Stock media in these places misleads people, or simply can't be found:
 
-| 位置 | 為什麼 | 改用 |
+| Place | Why | Use instead |
 |---|---|---|
-| 客戶 Logo 牆、媒體報導 | 冒用他人商標，暗示合作關係 | 真實客戶授權的 Logo |
-| 團隊介紹、創辦人 | 圖庫人物不是你們 | 真人照片、插畫頭像 |
-| 客戶見證、評價 | 假的見證，可能違反消費者保護規定 | 真實客戶照片或只放文字 |
-| 產品截圖、App 畫面 | 圖庫裡的不是你們的產品 | 自己截圖，放進裝置外框 |
-| Logo、favicon | 需要獨特性，也需要能註冊商標 | 自己設計 |
-| 餐廳菜色、房間、店面 | 顧客會以為就是實物 | 自己拍 |
+| Client logo wall, press mentions | Misuses others' trademarks and implies a partnership | Logos real clients have authorised |
+| Team page, founders | Stock people aren't you | Real photos, illustrated avatars |
+| Client testimonials, reviews | Fake testimonials, possibly against consumer-protection rules | Real client photos, or text only |
+| Product screenshots, app screens | Stock isn't your product | Your own screenshots in a device frame |
+| Logo, favicon | Needs to be unique and registrable as a trademark | Design your own |
+| Restaurant dishes, rooms, shop fronts | Customers will assume it's the real thing | Shoot your own |

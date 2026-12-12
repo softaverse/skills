@@ -1,124 +1,124 @@
-# 布局與結構
+# Layout & Structure (布局與結構)
 
-## 布局與結構 (Layout & Structure)
+## Layout & Structure
 
-- **便當盒格柵 (Bento Grid)** `bento` — 模組化、箱型、卡片式的布局風格。透過明確的分隔區塊將內容組織成具凝聚力的網格狀層級。
-  - 感受：整齊、模組化、資訊豐富但不亂
-  - 適合：SaaS 功能總覽、產品特色、個人作品首頁
-  - 搭配：Card UI、Dark SaaS、Micro-interactions
-  - 注意：格子大小要有主次，全部等大會變成無聊的表格
-- **編輯雜誌風 (Editorial)** `editorial` — 帶有高級時尚雜誌的質感。特點是大級數的襯線體標題（Serif）、留白豐富，以及非對稱的圖片排版。
-  - 感受：高級、有品牌觀點、像在讀雜誌
-  - 適合：品牌官網、作品集、內容型網站、精品
-  - 搭配：Serif Revival、Big Type、Asymmetric、Minimalism
-  - 注意：很吃好照片和好文案；資訊密集的產品頁不適合當主方向
-- **瑞士風格 (Swiss Style / 國際主義平面設計風格)** `swiss` — 強調客觀與清晰。高度依賴網格系統、無襯線字體（如 Helvetica 類字型）以及文字齊左對齊。
-  - 感受：理性、專業、清楚可信
-  - 適合：B2B、設計工作室、文件與資訊型網站
-  - 搭配：Minimalism、Grayscale + Single Accent、Big Type
-  - 注意：做不好會顯得冷淡；需要嚴格的網格紀律
-- **分屏布局 (Split-Screen)** `split` — 視覺上有明確的垂直分割，通常是一側為純色區塊、另一側搭配滿版圖片。
-  - 感受：對比、二選一、左右呼應
-  - 適合：Hero、登入頁、雙受眾入口（買家／賣家）
-  - 搭配：Full-bleed、Editorial、Color Blocking
-  - 注意：手機上會變上下堆疊，要確認兩半在直式畫面仍成立
-- **卡片式介面 (Card UI)** `card` — 把每則資訊放進一張獨立卡片，常見於動態牆與商品列表。
-  - 感受：親切、好掃讀、可點擊
-  - 適合：列表、商品、文章、動態牆
-  - 搭配：Bento、Masonry、Tilt Card
-  - 注意：卡片太多太像會失去層級
-- **瀑布流 (Masonry)** `masonry` — 卡片等寬、高度不一，交錯往下排（Pinterest 式）。
-  - 感受：豐富、探索、靈感牆
-  - 適合：圖片作品集、靈感收藏、社群內容
-  - 搭配：Card UI、Infinite Scroll、Hover Reveal
-  - 注意：閱讀順序不明確，不適合需要依序閱讀的內容
-- **F 型 / Z 型版面 (F-pattern / Z-pattern)** `fz` — 按照視線掃讀的路徑安排重點。
-  - 感受：好讀、引導視線
-  - 適合：登陸頁、文字密集頁面
-  - 搭配：Visual Hierarchy、Hero
-  - 注意：這是排版原則而非風格，通常不必對使用者強調
-- **全幅主視覺 (Hero Section)** `hero` — 首屏放滿版大圖或影片，搭配大標題和一個行動按鈕（CTA）。
-  - 感受：第一眼震撼、明確主張
-  - 適合：首頁、活動頁、產品發表
-  - 搭配：Big Type、Video Background、Aurora、Split-Screen
-  - 注意：首屏只放一個主訊息和一個 CTA，塞太多就失去力道
-- **破格／錯位布局 (Broken Grid)** `broken` — 刻意讓圖文跨出網格、互相重疊，製造張力。
-  - 感受：張力、前衛、有設計感
-  - 適合：創意工作室、時尚、作品集
-  - 搭配：Editorial、Collage、Asymmetric
-  - 注意：可讀性和響應式成本高；商務網站慎用
-- **極簡主義 (Minimalism)** `minimal` — 元素減到最少，大量留白（Negative Space），只留一個視覺焦點。
-  - 感受：乾淨、高級、聚焦
-  - 適合：精品、產品展示、作品集
-  - 搭配：Swiss、Editorial、Grayscale + Single Accent、Hairline Type
-  - 注意：內容不夠強時會顯得空洞；留白要有意圖
-- **捲動敘事 (Scrollytelling)** `scrolly` — 內容隨捲動逐段展開，像在說故事。
-  - 感受：沉浸、敘事、一步步被說服
-  - 適合：產品故事、年度報告、資料新聞
-  - 搭配：Pinned Scroll、Parallax、Scroll Zoom、Count-up
-  - 注意：開發成本高、首屏外的內容容易被跳過；手機效能要測
-- **側欄儀表板 (Dashboard / Sidebar Layout)** `dash` — 左側固定導覽，右側是資料卡和圖表區。
-  - 感受：效率、掌控、工具感
-  - 適合：後台、SaaS 應用、數據產品
-  - 搭配：Stat Card、Sparkline、Command Palette、Dark SaaS
-  - 注意：這是應用介面而非行銷頁布局，官網別硬套
-- **非對稱布局 (Asymmetric Layout)** `asym` — 刻意打破左右平衡，靠大小和留白做出視覺重心。
-  - 感受：動態、有個性、不呆板
-  - 適合：品牌官網、作品集、雜誌風頁面
-  - 搭配：Editorial、Broken Grid、Big Type
-  - 注意：需要明確的視覺重心，否則只是看起來沒對齊
-- **全出血 (Full-bleed)** `fullbleed` — 圖片或色塊延伸到畫面邊緣，不留邊框。
-  - 感受：開闊、沉浸、大器
-  - 適合：攝影、旅遊、精品、品牌形象
-  - 搭配：Hero、Editorial、Split-Screen
-  - 注意：圖片品質不能妥協；文字疊在圖上要處理對比
-- **單欄置中 (Single Column)** `singlecol` — 內容集中在窄欄，適合閱讀型頁面（Medium 式）。
-  - 感受：專注、安靜、好讀
-  - 適合：部落格、文章、文件、電子報
-  - 搭配：Serif Revival、Drop Cap、Reading Progress
-  - 注意：橫向空間利用率低，不適合資訊比較
-- **水平捲動 (Horizontal Scroll)** `hscroll` — 內容橫向排列，捲動時往左右移動。
-  - 感受：新鮮、像翻相簿、有節奏
-  - 適合：作品集、時間軸、商品陳列
-  - 搭配：Pinned Scroll、Scroll Snap
-  - 注意：違反使用者習慣，要有明確提示；無障礙要處理
-- **拼貼布局 (Collage)** `collage` — 照片、剪紙、文字自由疊放，像手作剪貼簿。
-  - 感受：手作、多元、有溫度
-  - 適合：創意品牌、活動、藝術、生活風格
-  - 搭配：Zine、Paper Cut、Hand-drawn、Sticker Style
-  - 注意：容易雜亂；需要一個統一的色彩或字體來收斂
-- **無限畫布 (Infinite Canvas)** `canvas` — 可以自由拖曳和縮放的白板式介面（Figma、Miro）。
-  - 感受：自由、探索、可操作
-  - 適合：白板工具、作品集、互動展示
-  - 搭配：Drag & Drop、Spring
-  - 注意：是產品型態而非頁面風格；行銷頁用來展示要謹慎
-- **對話式介面 (Conversational UI)** `chatui` — 以聊天泡泡為主體的介面，常見於 AI 產品。
-  - 感受：對話感、AI 原生、即時
-  - 適合：AI 產品、客服、互動引導
-  - 搭配：Streaming Text、Suggested Prompts、Copilot Sidebar
-  - 注意：把所有功能都塞進對話會讓操作變慢
-- **斜切分隔 (Diagonal Sections)** `diagonal` — 區塊之間用斜線或波浪切開。
-  - 感受：動感、前進、打破方正
-  - 適合：運動品牌、新創登陸頁
-  - 搭配：Sporty、Color Blocking
-  - 注意：斜度不一致會很亂；全站統一角度
-- **堆疊卡片 (Stacked Cards)** `stacked` — 捲動時卡片一張張疊上來。
-  - 感受：有節奏、像翻卡、聚焦單一
-  - 適合：特色介紹、案例、方案說明
-  - 搭配：Pinned Scroll、Card UI
-  - 注意：每張卡內容要少；太多張會很冗長
-- **雙欄對照 (Side-by-side Comparison)** `sidebyside` — 左右並排比較方案或新舊版本。
-  - 感受：客觀、好比較、做決定
-  - 適合：定價方案、Before/After、競品比較
-  - 搭配：Swiss、Card UI
-  - 注意：手機上需要改成切換或垂直排列
-- **徑向布局 (Radial Layout)** `radial` — 內容圍繞中心放射排列。
-  - 感受：中心化、生態系、整體感
-  - 適合：產品生態系、功能關係圖
-  - 搭配：Isometric、Infographic
-  - 注意：文字空間有限，不適合長內容
-- **影片背景 (Video Background)** `videobg` — 首屏用循環影片當背景。
-  - 感受：沉浸、生動、品牌感
-  - 適合：首頁 Hero、活動、旅遊、餐飲
-  - 搭配：Hero、Big Type、Color Overlay
-  - 注意：影響載入速度和電量；要有靜態備援與暫停鍵
+- **便當盒格柵 (Bento Grid)** `bento` — A modular, boxy, card-based layout. Clearly separated blocks organise content into a cohesive grid hierarchy.
+  - Feel: tidy, modular, information-rich without clutter
+  - Fits: SaaS feature overviews, product highlights, personal portfolio home pages
+  - Pairs: Card UI, Dark SaaS, Micro-interactions
+  - Watch: give the cells a clear primary/secondary size; all-equal cells turn into a boring table
+- **編輯雜誌風 (Editorial)** `editorial` — The feel of a high-end fashion magazine: large serif headlines, generous whitespace, and asymmetric image layouts.
+  - Feel: premium, a brand with a point of view, like reading a magazine
+  - Fits: brand sites, portfolios, content sites, luxury
+  - Pairs: Serif Revival, Big Type, Asymmetric, Minimalism
+  - Watch: depends heavily on good photos and good copy; not a lead direction for dense product pages
+- **瑞士風格 (Swiss Style / International Typographic Style)** `swiss` — Objective and clear. Relies on a strict grid, sans-serif type (Helvetica-like), and flush-left text.
+  - Feel: rational, professional, clear and trustworthy
+  - Fits: B2B, design studios, documentation and information sites
+  - Pairs: Minimalism, Grayscale + Single Accent, Big Type
+  - Watch: done badly it feels cold; needs strict grid discipline
+- **分屏布局 (Split-Screen)** `split` — A clear vertical split: usually a solid colour block on one side and a full-bleed image on the other.
+  - Feel: contrast, either/or, two halves answering each other
+  - Fits: hero sections, sign-in pages, two-audience entry points (buyers / sellers)
+  - Pairs: Full-bleed, Editorial, Color Blocking
+  - Watch: stacks vertically on phones; check that both halves still work in portrait
+- **卡片式介面 (Card UI)** `card` — Each piece of information sits in its own card; common in feeds and product lists.
+  - Feel: friendly, easy to scan, clickable
+  - Fits: lists, products, articles, feeds
+  - Pairs: Bento, Masonry, Tilt Card
+  - Watch: too many look-alike cards lose hierarchy
+- **瀑布流 (Masonry)** `masonry` — Equal-width cards of varying height, staggered downwards (Pinterest-style).
+  - Feel: rich, exploratory, an inspiration wall
+  - Fits: image portfolios, inspiration collections, social content
+  - Pairs: Card UI, Infinite Scroll, Hover Reveal
+  - Watch: reading order is unclear; not for content meant to be read in sequence
+- **F 型 / Z 型版面 (F-pattern / Z-pattern)** `fz` — Places key points along the path the eye scans.
+  - Feel: easy to read, guides the eye
+  - Fits: landing pages, text-heavy pages
+  - Pairs: Visual Hierarchy, Hero
+  - Watch: a layout principle, not a style; usually no need to stress it to the user
+- **全幅主視覺 (Hero Section)** `hero` — The first screen filled with a large image or video, a big headline, and one call-to-action button (CTA).
+  - Feel: instant impact, a clear statement
+  - Fits: home pages, campaign pages, product launches
+  - Pairs: Big Type, Video Background, Aurora, Split-Screen
+  - Watch: one message and one CTA on the first screen; cram more in and it loses force
+- **破格／錯位布局 (Broken Grid)** `broken` — Images and text deliberately break out of the grid and overlap to create tension.
+  - Feel: tension, avant-garde, designed
+  - Fits: creative studios, fashion, portfolios
+  - Pairs: Editorial, Collage, Asymmetric
+  - Watch: high cost in readability and responsiveness; use carefully on business sites
+- **極簡主義 (Minimalism)** `minimal` — Elements cut to the minimum, lots of negative space, a single visual focus.
+  - Feel: clean, premium, focused
+  - Fits: luxury, product showcases, portfolios
+  - Pairs: Swiss, Editorial, Grayscale + Single Accent, Hairline Type
+  - Watch: feels empty when the content isn't strong; whitespace must be intentional
+- **捲動敘事 (Scrollytelling)** `scrolly` — Content unfolds section by section as you scroll, like telling a story.
+  - Feel: immersive, narrative, persuaded step by step
+  - Fits: product stories, annual reports, data journalism
+  - Pairs: Pinned Scroll, Parallax, Scroll Zoom, Count-up
+  - Watch: expensive to build; content past the first screen gets skipped; test performance on phones
+- **側欄儀表板 (Dashboard / Sidebar Layout)** `dash` — Fixed navigation on the left, data cards and charts on the right.
+  - Feel: efficient, in control, tool-like
+  - Fits: admin panels, SaaS apps, data products
+  - Pairs: Stat Card, Sparkline, Command Palette, Dark SaaS
+  - Watch: an app layout, not a marketing-page layout; don't force it onto a company site
+- **非對稱布局 (Asymmetric Layout)** `asym` — Deliberately breaks left/right balance, using size and whitespace to set the visual weight.
+  - Feel: dynamic, characterful, not stiff
+  - Fits: brand sites, portfolios, magazine-style pages
+  - Pairs: Editorial, Broken Grid, Big Type
+  - Watch: needs a clear focal point, or it just looks misaligned
+- **全出血 (Full-bleed)** `fullbleed` — Images or colour blocks run to the edge of the screen with no margin.
+  - Feel: open, immersive, grand
+  - Fits: photography, travel, luxury, brand image
+  - Pairs: Hero, Editorial, Split-Screen
+  - Watch: image quality can't be compromised; text over images needs contrast handling
+- **單欄置中 (Single Column)** `singlecol` — Content in one narrow column, for reading pages (Medium-style).
+  - Feel: focused, quiet, readable
+  - Fits: blogs, articles, documentation, newsletters
+  - Pairs: Serif Revival, Drop Cap, Reading Progress
+  - Watch: uses little horizontal space; poor for comparing information
+- **水平捲動 (Horizontal Scroll)** `hscroll` — Content laid out horizontally, moving sideways as you scroll.
+  - Feel: fresh, like flipping an album, rhythmic
+  - Fits: portfolios, timelines, product displays
+  - Pairs: Pinned Scroll, Scroll Snap
+  - Watch: breaks user habits, so needs a clear hint; handle accessibility
+- **拼貼布局 (Collage)** `collage` — Photos, paper cut-outs, and text layered freely, like a handmade scrapbook.
+  - Feel: handmade, diverse, warm
+  - Fits: creative brands, events, art, lifestyle
+  - Pairs: Zine, Paper Cut, Hand-drawn, Sticker Style
+  - Watch: gets messy easily; needs one unifying colour or typeface
+- **無限畫布 (Infinite Canvas)** `canvas` — A whiteboard-like interface you can drag and zoom freely (Figma, Miro).
+  - Feel: free, exploratory, hands-on
+  - Fits: whiteboard tools, portfolios, interactive showcases
+  - Pairs: Drag & Drop, Spring
+  - Watch: a product form, not a page style; use carefully as a marketing showcase
+- **對話式介面 (Conversational UI)** `chatui` — An interface built around chat bubbles, common in AI products.
+  - Feel: conversational, AI-native, real-time
+  - Fits: AI products, customer service, interactive onboarding
+  - Pairs: Streaming Text, Suggested Prompts, Copilot Sidebar
+  - Watch: putting every feature into the chat makes tasks slower
+- **斜切分隔 (Diagonal Sections)** `diagonal` — Sections separated by slanted or wavy edges.
+  - Feel: dynamic, forward-moving, breaks the boxiness
+  - Fits: sports brands, start-up landing pages
+  - Pairs: Sporty, Color Blocking
+  - Watch: inconsistent angles look messy; use one angle site-wide
+- **堆疊卡片 (Stacked Cards)** `stacked` — Cards stack up one by one as you scroll.
+  - Feel: rhythmic, like flipping cards, one focus at a time
+  - Fits: feature intros, case studies, plan explanations
+  - Pairs: Pinned Scroll, Card UI
+  - Watch: keep each card light; too many cards drag on
+- **雙欄對照 (Side-by-side Comparison)** `sidebyside` — Plans or old/new versions compared side by side.
+  - Feel: objective, easy to compare, decision-making
+  - Fits: pricing plans, before/after, competitor comparisons
+  - Pairs: Swiss, Card UI
+  - Watch: on phones it needs a toggle or a vertical stack
+- **徑向布局 (Radial Layout)** `radial` — Content radiates around a centre.
+  - Feel: centred, an ecosystem, a whole
+  - Fits: product ecosystems, feature relationship maps
+  - Pairs: Isometric, Infographic
+  - Watch: little room for text; not for long content
+- **影片背景 (Video Background)** `videobg` — A looping video as the first-screen background.
+  - Feel: immersive, lively, on-brand
+  - Fits: home-page hero, events, travel, food and drink
+  - Pairs: Hero, Big Type, Color Overlay
+  - Watch: costs load time and battery; provide a static fallback and a pause button

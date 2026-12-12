@@ -2,9 +2,9 @@
 """Build a style comparison board (HTML) from vocabulary ids and open it.
 
     board.py glass clay aurora
-    board.py --title "首頁方向" \
-        --group "A｜Editorial：有觀點的品牌感" editorial serif bigtype \
-        --group "B｜Swiss：理性清楚" swiss minimal gray1
+    board.py --title "Home page direction" \
+        --group "A | Editorial: a brand with a point of view" editorial serif bigtype \
+        --group "B | Swiss: rational and clear" swiss minimal gray1
 
 Images are inlined, so the board is a single self-contained file.
 Standard library only.
@@ -21,7 +21,7 @@ import webbrowser
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 ENTRY = re.compile(r"^- \*\*(.+?)\*\* `([a-z0-9]+)` — (.+)$")
-FIELD = re.compile(r"^  - (感受|適合|搭配|注意)：(.+)$")
+FIELD = re.compile(r"^  - (Feel|Fits|Pairs|Watch|感受|適合|搭配|注意)[:：] ?(.+)$")
 
 
 def load_vocabulary():
@@ -51,9 +51,9 @@ def image_uri(id_):
 def card(entry):
     e = html.escape
     uri = image_uri(entry["id"])
-    img = f'<img src="{uri}" alt="{e(entry["name"])}">' if uri else '<div class="noimg">無樣張</div>'
+    img = f'<img src="{uri}" alt="{e(entry["name"])}">' if uri else '<div class="noimg">No sample</div>'
     fields = "".join(
-        f"<dt>{k}</dt><dd>{e(v)}</dd>" for k, v in entry["fields"].items() if k != "搭配"
+        f"<dt>{k}</dt><dd>{e(v)}</dd>" for k, v in entry["fields"].items() if k not in ("Pairs", "搭配")
     )
     return (
         f'<article class="card">{img}<div class="body">'
@@ -63,7 +63,7 @@ def card(entry):
 
 
 PAGE = """<!doctype html>
-<html lang="zh-Hant"><head><meta charset="utf-8">
+<html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>{title}</title>
 <style>
@@ -102,7 +102,7 @@ def main():
     ap.add_argument("ids", nargs="*", help="vocabulary ids for a single ungrouped board")
     ap.add_argument("--group", nargs="+", action="append", metavar=("LABEL", "ID"),
                     help="a labeled direction followed by its ids; repeat to compare")
-    ap.add_argument("--title", default="風格比較")
+    ap.add_argument("--title", default="Style comparison")
     ap.add_argument("--out", help="output .html path (default: system temp dir)")
     ap.add_argument("--no-open", action="store_true", help="write the file without opening a browser")
     args = ap.parse_args()

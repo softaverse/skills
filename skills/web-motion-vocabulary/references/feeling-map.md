@@ -1,58 +1,62 @@
-# 感受地圖
+# Feeling Map (感受地圖)
 
-用戶說的形容詞，對不同人意思不一樣。先用這張表把它拆成「看得到的動作」，再請用戶從拆出來的方向裡挑一個。每個方向列出主要效果（★）與可搭配的效果。
+The adjectives users use mean different things to different people. Use this map to split
+an adjective into "motion you can see", then let the user pick one of those directions.
+Each direction lists its main effect (★) and effects that pair with it. Headings keep the
+user's own Chinese words, since that is how they arrive.
 
-## 常見形容詞怎麼拆
+## Splitting common adjectives
 
-### 「高級」「有質感」
-| 方向 | 看起來像 | 效果 |
+### 「高級」「有質感」 (premium, quality)
+| Direction | Looks like | Effects |
 |---|---|---|
-| 沉穩精品 | 東西出現得慢而確定，幾乎沒有彈跳，大量留白 | ★`splitreveal`、`reveal`、`smooth` |
-| 精緻手感 | 靜止時很安靜，但游標碰到的東西都有細膩回應 | ★`magnet`、`spring`、`tilt` |
-| 電影敘事 | 捲動像在看一支短片，畫面停住、放大、換景 | ★`pinned`、`scrollzoom`、`parallax` |
+| Composed luxury | things appear slowly and surely, almost no bounce, lots of whitespace | ★`splitreveal`, `reveal`, `smooth` |
+| Refined touch | quiet at rest, but everything the cursor touches responds subtly | ★`magnet`, `spring`, `tilt` |
+| Cinematic story | scrolling feels like watching a short film: the screen holds, zooms, changes scene | ★`pinned`, `scrollzoom`, `parallax` |
 
-拆的時候提醒：高級感多半來自「少而準」，不是「多而炫」。
+When splitting, remind them: a premium feel mostly comes from "few and precise", not
+"many and flashy".
 
-### 「科技感」「未來感」「AI 感」
-| 方向 | 看起來像 | 效果 |
+### 「科技感」「未來感」「AI 感」 (techy, futuristic, AI)
+| Direction | Looks like | Effects |
 |---|---|---|
-| 終端機／解密 | 文字像被解碼出來 | ★`scramble`、`stagger` |
-| 光與能量 | 深色背景上有光在流動、跟著游標亮起 | ★`spot`、`borderbeam`、`shimmer` |
-| 立體未來 | 有真的 3D 物件或流動的背景 | ★`hero3d` 或 `aurora`（二擇一） |
+| Terminal / decryption | text that looks decoded | ★`scramble`, `stagger` |
+| Light and energy | light flowing on a dark background, lighting up with the cursor | ★`spot`, `borderbeam`, `shimmer` |
+| 3D future | a real 3D object or a flowing background | ★`hero3d` or `aurora` (one or the other) |
 
-### 「活潑」「有趣」「年輕」
-| 方向 | 看起來像 | 效果 |
+### 「活潑」「有趣」「年輕」 (lively, fun, young)
+| Direction | Looks like | Effects |
 |---|---|---|
-| 彈跳有勁 | 按鈕和卡片進場帶一點回彈 | ★`spring`、`stagger` |
-| 會回應的插畫 | 送出、完成、空白時有可愛的小動畫 | ★`lottie`、`countup` |
-| 好玩的游標 | 東西會被游標吸過去、跟著傾斜 | ★`magnet`、`tilt` |
+| Bouncy and energetic | buttons and cards enter with a little spring | ★`spring`, `stagger` |
+| Responsive illustration | cute little animations on send, completion, or empty states | ★`lottie`, `countup` |
+| Playful cursor | things pulled towards the cursor, tilting with it | ★`magnet`, `tilt` |
 
-### 「流暢」「順」「像 App」
-| 方向 | 看起來像 | 效果 |
+### 「流暢」「順」「像 App」 (smooth, fluid, app-like)
+| Direction | Looks like | Effects |
 |---|---|---|
-| 捲動手感 | 整頁捲起來有慣性，不卡 | ★`smooth` |
-| 內容自然出現 | 每一段捲到時輕輕浮上來 | ★`reveal`、`stagger` |
+| Scroll feel | the whole page scrolls with inertia, never jerky | ★`smooth` |
+| Content appearing naturally | each section rises gently as you reach it | ★`reveal`, `stagger` |
 
-### 「有故事」「沉浸」「滾動敘事」
-| 方向 | 看起來像 | 效果 |
+### 「有故事」「沉浸」「滾動敘事」 (story, immersion, scroll storytelling)
+| Direction | Looks like | Effects |
 |---|---|---|
-| 一步一步講 | 畫面停住，內容依序切換 | ★`pinned`、`linedraw` |
-| 一路看過去 | 往下捲卻橫向翻過一排作品 | ★`hscroll` |
-| 有景深 | 前後景速度不同，像鏡頭在移動 | ★`parallax`、`scrollzoom` |
+| Step by step | the screen holds while content changes in order | ★`pinned`, `linedraw` |
+| Walking past | scrolling down flips sideways through a row of work | ★`hscroll` |
+| Depth | foreground and background at different speeds, like a moving camera | ★`parallax`, `scrollzoom` |
 
-## 用戶舉參考網站時
+## When the user names a reference site
 
-| 用戶說 | 通常指的是 | 先確認 |
+| User says | Usually means | Confirm first |
 |---|---|---|
-| 像 Apple 產品頁 | `pinned`、`scrollzoom`、`splitreveal`、大量留白 | 喜歡的是「畫面停住換內容」還是「圖片放大」？ |
-| 像 Linear / Vercel / AI SaaS | `spot`、`borderbeam`、`shimmer`、`reveal`，深色主題 | 網站是深色還是淺色？（光暈類效果在淺色上幾乎看不到） |
-| 像 Stripe | 流動的漸層背景、`reveal`、`stagger` | 喜歡的是背景流動，還是內容進場的節奏？ |
-| 像 Awwwards 得獎作品 | `smooth`、`parallax`、`magnet`、`hscroll`、大字標題 | 請用戶指出一個具體網站，或描述記得最清楚的一個瞬間 |
+| Like Apple's product pages | `pinned`, `scrollzoom`, `splitreveal`, lots of whitespace | Is it "the screen holding while content changes" or "the image zooming" they like? |
+| Like Linear / Vercel / AI SaaS | `spot`, `borderbeam`, `shimmer`, `reveal`, dark theme | Is the site dark or light? (Glow effects are nearly invisible on light) |
+| Like Stripe | a flowing gradient background, `reveal`, `stagger` | Is it the flowing background, or the rhythm of content entering? |
+| Like an Awwwards winner | `smooth`, `parallax`, `magnet`, `hscroll`, big headlines | Ask for one specific site, or the single moment they remember best |
 
-## 用戶說「不要」的時候
+## When the user says what they *don't* want
 
-| 用戶說 | 意思通常是 | 做法 |
+| User says | Usually means | Do |
 |---|---|---|
-| 不要太花 | 不要持續動畫、不要 3D | 強度設為「輕」，只用 A 類與 `splitreveal` |
-| 不要影響閱讀 | 文字不要等動畫 | 文字類只用 `splitreveal`，時長 ≤ 0.6 秒 |
-| 手機要順 | 不要視差和大型 WebGL | 排除 `parallax`、`aurora`、`hero3d`，或手機版改靜態 |
+| 不要太花 (not too flashy) | no continuous animation, no 3D | strength light; only category A and `splitreveal` |
+| 不要影響閱讀 (don't get in the way of reading) | text shouldn't wait for animation | for text only `splitreveal`, duration ≤ 0.6 s |
+| 手機要順 (smooth on phones) | no parallax or big WebGL | drop `parallax`, `aurora`, `hero3d`, or make the phone version static |

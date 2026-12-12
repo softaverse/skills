@@ -1,72 +1,81 @@
-# 提問範本
+# Question Bank (提問範本)
 
-每次只問一題。選項寫成「看起來會怎樣」，術語放在後面括號裡，並說出你會選哪個、為什麼。使用者已經回答過、或專案裡讀得到的，就跳過。
+One question at a time. Write the options as "what it will look like", with the terms in
+brackets after, and say which you would pick and why. Skip anything the user already
+answered or that can be read from the project. Ask in the user's language; the wording
+below is a guide, not a script.
 
-## 1. 網站類型（沒有專案可讀時才問）
+## 1. Kind of site (only when there's no project to read)
 
-> 這是什麼樣的網站？
-> - 產品或服務的介紹頁（SaaS、App）
-> - 品牌或公司形象網站
-> - 個人作品集或工作室
-> - 部落格、媒體、內容網站
-> - 電商、店家
+> What kind of site is this?
+> - A product or service page (SaaS, app)
+> - A brand or company site
+> - A personal portfolio or studio
+> - A blog, media, or content site
+> - E-commerce, a shop
 
-## 2. 版位
+## 2. Slots
 
-讀完專案後先列出來確認，不要讓使用者從零想：
+After reading the project, list them for confirmation; don't make the user think from
+scratch:
 
-> 我看到這些地方需要素材：首頁 Hero、三張功能卡片、關於我們的大圖、一組圖示、OG 分享圖。還有漏的嗎？哪些已經有自己的照片，不用找？
+> I see these places that need media: the home hero, three feature cards, the big image
+> on About, a set of icons, and the OG share image. Anything missing? Which ones already
+> have your own photos and don't need stock?
 
-## 3. 照片、插畫，還是都不用？
+## 3. Photos, illustration, or neither?
 
-> 這個網站的畫面主要靠什麼撐？
-> - 照片：真實場景，最有說服力（大部分品牌與服務業）
-> - 插畫：抽象概念、流程、比較輕鬆（SaaS、教育、App）
-> - 幾乎不用圖：靠排版、色塊和圖示（開發者工具、極簡品牌）
-> - 混用：Hero 用照片、功能區用插畫或圖示
+> What carries the visuals on this site?
+> - Photos: real scenes, the most persuasive (most brands and service businesses)
+> - Illustration: abstract concepts and processes, lighter in tone (SaaS, education, apps)
+> - Almost no images: carried by layout, colour blocks, and icons (developer tools, minimal brands)
+> - A mix: a photo in the hero, illustrations or icons in the feature sections
 
-有些網站最好的答案是「少用圖」。看到使用者猶豫時，可以提出這個選項。
+For some sites the best answer is "fewer images". When the user hesitates, offer that
+option.
 
-## 4. 定調
+## 4. Tone
 
-> 訪客看到圖的第一個感覺是：
-> - 明亮乾淨——大片白、很安靜（`highkey` `negspace`）
-> - 溫暖真實——自然光、人在做自己的事（`candid` `natlight`）
-> - 暗調高級——黑底、一道光（`lowkey`）
-> - 科技未來——抽象的光與材質（`abstract` `macro`）
+> The visitor's first impression of the images should be:
+> - Bright and clean — lots of white, very quiet (`highkey` `negspace`)
+> - Warm and real — natural light, people doing their own thing (`candid` `natlight`)
+> - Dark and premium — black background, a single beam of light (`lowkey`)
+> - Tech and future — abstract light and materials (`abstract` `macro`)
 
-使用者回答後，用 `feeling-map.md` 拆成 2–3 個方向，再進比較頁。
+After the answer, split it into 2–3 directions with `feeling-map.md`, then open the board.
 
-## 5. 人物
+## 5. People
 
-> 照片裡要有人嗎？
-> - 要有人，看得到臉：最有溫度，但只能當情境圖，不能當成你們的團隊或客戶
-> - 只要手或背影：有人味，又沒有肖像問題（`hands`、`silhouette`）（我比較推薦）
-> - 不要人：環境、物件、風景
+> Should the photos include people?
+> - Yes, with faces visible: the warmest, but only as context, never as your team or clients
+> - Only hands or people from behind: human, with no portrait issues (`hands`, `silhouette`) (my recommendation)
+> - No people: environments, objects, landscapes
 
-## 6. 色調
+## 6. Colour
 
-> 照片的顏色要怎麼處理？
-> - 跟著品牌色：搜尋時鎖定接近品牌色的照片
-> - 自然原色：不特別處理，挑光線一致的就好
-> - 統一處理：全部黑白，或全部疊一層品牌色；最容易一致，也最有個性
+> How should the photos' colour be handled?
+> - Follow the brand colour: lock searches to photos close to it
+> - Natural colour: no treatment, just pick photos with consistent light
+> - One treatment: all black and white, or all with a brand-colour overlay — the most consistent and the most distinctive
 
-## 7. Hero 要用什麼
+## 7. What goes in the hero
 
-> 首頁第一屏的大圖：
-> - 一張照片：最穩、最快
-> - 背景影片：最有氛圍，但最重，手機上通常改成靜態圖
-> - 插畫或 3D 物件：活潑、有品牌感
-> - 不用圖：大標題加色塊或漸層
+> The big image on the home page's first screen:
+> - One photo: the safest and fastest
+> - A background video: the most atmospheric, but the heaviest; usually replaced by a still on phones
+> - An illustration or 3D object: lively and on-brand
+> - No image: a big headline with colour blocks or a gradient
 
-選影片時，提醒會占用 `web-motion-vocabulary` 的「持續動畫」預算（同一畫面只能有 1 個）。
+When video is chosen, remind the user it uses the "continuous animation" budget in
+`web-motion-vocabulary` (only 1 per screen).
 
-## 8. 圖示
+## 8. Icons
 
-> 圖示要長什麼樣？
-> - 細線條：輕盈現代，最萬用（`iconline`）（我比較推薦）
-> - 實心：清楚好辨識，適合手機導覽列（`iconfill`）
-> - 雙色：比較豐富友善（`iconduo`）
-> - 手繪或像素：有個性（`iconhand`、`iconpixel`）
+> What should the icons look like?
+> - Thin lines: light, modern, the most versatile (`iconline`) (my recommendation)
+> - Solid: clear and easy to recognise, good for a phone navigation bar (`iconfill`)
+> - Two-tone: richer and friendlier (`iconduo`)
+> - Hand-drawn or pixel: characterful (`iconhand`, `iconpixel`)
 
-接著列出網站需要的圖示概念，用 `search.py --slot icons` 一次比較幾套。
+Then list the icon concepts the site needs and compare several sets at once with
+`search.py --slot icons`.

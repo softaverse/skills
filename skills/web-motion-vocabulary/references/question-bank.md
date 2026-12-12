@@ -1,67 +1,72 @@
-# 提問範本
+# Question Bank (提問範本)
 
-每次只問一題。選項寫成「看起來會怎樣」，術語放在後面括號裡，並說出你會選哪個、為什麼。用戶已經回答過的就跳過。
+One question at a time. Write the options as "what it will look like", with the terms in
+brackets after, and say which you would pick and why. Skip anything the user has already
+answered. Ask in the user's language; the wording below is a guide, not a script.
 
-## 1. 網站類型（沒有專案可讀時才問）
+## 1. Kind of site (only when there's no project to read)
 
-> 這是什麼樣的網站？
-> - 產品或服務的介紹頁（SaaS、App）
-> - 品牌或公司形象網站
-> - 個人作品集或工作室
-> - 活動、發表會、一次性的行銷頁
+> What kind of site is this?
+> - A product or service page (SaaS, app)
+> - A brand or company site
+> - A personal portfolio or studio
+> - An event, launch, or one-off marketing page
 
-## 2. 定調
+## 2. Tone
 
-> 訪客打開網站的前三秒，你希望他們覺得：
-> - 沉穩高級——東西出現得慢而確定，很安靜
-> - 科技未來——有光、有解碼的文字、深色質感
-> - 活潑有趣——有彈性、會回應、帶點可愛
-> - 像在看一支短片——捲動時畫面會停住、放大、換景
+> In the first three seconds after opening the site, visitors should feel:
+> - Composed and premium — things appear slowly and surely, very quiet
+> - Tech and future — light, decoded text, a dark finish
+> - Lively and fun — springy, responsive, a little cute
+> - Like watching a short film — the screen holds, zooms, and changes scene as you scroll
 
-用戶回答後，用 `feeling-map.md` 把答案拆成看得到的動作，再確認一次。
+After the answer, use `feeling-map.md` to split it into motion you can see, and confirm
+once more.
 
-## 3. 強度
+## 3. Strength
 
-> 動畫要多明顯？
-> - 輕：只有內容輕輕浮現、按鈕有回饋，訪客幾乎不會注意到動畫（最安全，適合內容多的網站）
-> - 中：再加上一段捲動時的視覺敘事，例如畫面停住換內容或圖片放大（多數形象網站的甜蜜點）
-> - 重：再加上 3D 或流動背景這類大招（最吸睛，但最吃效能，手機要另外處理）
+> How noticeable should the animation be?
+> - Light: content rises gently and buttons respond; visitors barely notice the animation (safest, good for content-heavy sites)
+> - Medium: plus one piece of visual storytelling while scrolling, such as the screen holding while content changes, or an image zooming (the sweet spot for most brand sites)
+> - Strong: plus show-stoppers like 3D or a flowing background (most eye-catching, but the heaviest; phones need separate handling)
 
-強度決定預算：輕＝只開放 A 類與 `splitreveal`；中＝開放 B、C、D 類；重＝再開放 E 類。
+Strength sets the budget: light = category A and `splitreveal` only; medium = categories
+B, C, D open; strong = category E opens too.
 
-## 4. 區塊
+## 4. Sections
 
-> 我看了一下，你的頁面由上到下是：〔列出區塊〕。
-> 你最希望訪客記住的是哪一段？我們先從那段開始。
+> I had a look: from top to bottom your page has [list the sections].
+> Which part do you most want visitors to remember? Let's start there.
 
-## 5. 每個區塊的效果
+## 5. Effects per section
 
-依 `sections.md` 給 2–3 個候選，描述成訪客會看到什麼、要怎麼操作，然後開比較頁：
+Offer 2–3 candidates from `sections.md`, described as what visitors will see and do, then
+open the comparison page:
 
-> 標題出現的方式，有兩個方向，我開了比較頁讓你直接試：
-> - A｜一行一行從下面浮上來，安靜有分量（文字逐行浮現 Split Text Reveal）
-> - B｜先是一串亂碼，再解出正確的字，科技感很強（亂碼解碼 Scramble Text）
-> 你的網站定調是沉穩高級，我會選 A。
+> For how the headline appears there are two directions; I've opened a comparison page so you can try them:
+> - A | Rising line by line from below, quiet and weighty (Split Text Reveal)
+> - B | A string of scrambled symbols that decodes into the right words, very techy (Scramble Text)
+> Your site's tone is composed and premium, so I'd pick A.
 
-## 6. 超出預算時
+## 6. When the budget is exceeded
 
-> 光束邊框和流光文字都會一直動。同一個畫面裡有兩個持續動畫，訪客的眼睛會被拉來拉去，價格本身反而不顯眼。
-> 這兩個要留哪一個？
+> The border beam and the shimmer text both move all the time. With two continuous animations on one screen, visitors' eyes get pulled back and forth and the price itself stops standing out.
+> Which one should stay?
 
-## 7. 收斂
+## 7. Converging
 
-> 目前的決定是這樣（附決策紀錄）。還有一件事沒定：〔未決項目〕。定了之後我就整理成動畫規劃表。
+> Here's what's decided so far (decision record attached). One thing is still open: [open item]. Once that's settled I'll turn it into the animation plan.
 
-## 用語對照
+## Plain words for terms
 
-和新手說話時，用左邊的說法，術語放括號。
+When talking to a beginner, use the plain phrasing with the term in brackets.
 
-| 說法 | 術語 |
+| Plain phrasing | Term |
 |---|---|
-| 捲動時畫面停住換內容 | Pin、Scrollytelling |
-| 動畫跟著捲動的進度走 | Scrub |
-| 一個接一個出現 | Stagger |
-| 有彈性、會回彈 | Spring |
-| 速度的變化（一開始快後來慢） | Easing |
-| 系統的「減少動態」設定 | prefers-reduced-motion |
-| 一直在動、不會停 | 持續動畫、Loop |
+| the screen holds while content changes as you scroll | Pin, Scrollytelling |
+| the animation follows scroll progress | Scrub |
+| appearing one after another | Stagger |
+| springy, bounces back | Spring |
+| how speed changes (fast at first, then slow) | Easing |
+| the system's "reduce motion" setting | prefers-reduced-motion |
+| always moving, never stops | continuous animation, Loop |

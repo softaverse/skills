@@ -100,7 +100,7 @@ for (const group of groups) {
     const v = vocab[id] || { name: id, fields: {} };
     const [zh, en] = splitName(v.name);
     const f = v.fields || {};
-    const tool = (f.工具 || "").split("；")[0].replace(/`/g, "");
+    const tool = (f.工具 || "").split(/[；;]/)[0].replace(/`/g, "");
     const rows = ["感受", "適合", "注意", "工具", "成本", "手機", "減少動態", "來源"]
       .filter((k) => f[k]).map((k) => `<dt>${k}</dt><dd>${rich(f[k])}</dd>`).join("");
     const el = document.createElement("section");

@@ -1,102 +1,110 @@
-# 背景影片
+# Background Video (背景影片)
 
-網站上的影片幾乎都是 **Hero 背景循環**（`videobg`）：靜音、自動播放、無限循環，上面疊標題。它不是要人「看」的影片，是會動的氛圍。來源只有 Pexels 與 Pixabay（`search.py --slot herovideo`）。
+Video on websites is almost always a **hero background loop** (`videobg`): muted,
+autoplaying, looping forever, with the headline on top. It isn't a video to *watch*;
+it's moving atmosphere. The only sources are Pexels and Pixabay
+(`search.py --slot herovideo`).
 
-## 先決定要不要用影片
+## First decide whether to use video at all
 
-背景影片是網站最重的素材之一，用之前先問三件事：
+A background video is one of the heaviest assets a site can carry. Ask three things
+first:
 
-1. **動態有沒有在說話？** 影片要傳達照片給不了的東西（流動、節奏、規模）。只是「比較酷」的話，一張好照片通常更好。
-2. **標題讀得到嗎？** 會動的背景比照片更搶眼，文字幾乎一定要加深色遮罩。
-3. **能接受手機上只看到靜態圖嗎？** 很多網站在手機上改顯示 poster，以節省流量與電量。
+1. **Does the motion say something?** The video must convey what a photo can't (flow, rhythm, scale). If it's only "cooler", a good photo is usually better.
+2. **Is the headline readable?** A moving background grabs more attention than a photo; text almost always needs a dark scrim.
+3. **Is a still image on phones acceptable?** Many sites show only the poster on phones to save data and battery.
 
-和 `web-motion-vocabulary` 的預算一起算：背景影片是一個「持續動畫」，同一個畫面裡就不要再放其他持續播放的效果。
+Count it against the `web-motion-vocabulary` budget: a background video is one
+"continuous animation", so no other continuously playing effect on the same screen.
 
-## 影片風格
+## Video styles
 
-- **慢速空拍 (Slow Aerial Loop)** `aerialloop` — 空拍機緩慢飛過海岸、森林、城市。
-  - 感受：宏觀、平靜、有規模
-  - 適合：旅遊、地產、永續、品牌開場
-  - 搭配：aerial、landscape
-  - 搜尋：`aerial slow`、`drone ocean`、`drone forest`
-  - 篩選：`--orientation landscape`
-  - 注意：細節很多，壓縮後最容易糊，碼率不能壓太低
-- **環境氛圍 (Ambient Nature)** `ambient` — 幾乎不動的畫面：葉子晃、水波、雲在飄、窗簾飄動。
-  - 感受：安靜、療癒、高級
-  - 適合：保養品、身心健康、精品、旅宿
-  - 搭配：natlight、negspace
-  - 搜尋：`leaves wind slow`、`calm water surface`、`curtain wind`
-  - 篩選：無
-  - 注意：**最適合當背景的類型**：動得少、檔案小、循環接縫不明顯
-- **縮時攝影 (Timelapse)** `timelapse` — 城市車流、雲層、日夜變化被快轉。
-  - 感受：節奏、時間、規模、都市
-  - 適合：新創、物流、媒體、科技
-  - 搭配：urban、mblur
-  - 搜尋：`city timelapse`、`clouds timelapse`、`traffic timelapse night`
-  - 篩選：無
-  - 注意：畫面動得快，壓縮後檔案大；要確認循環的頭尾接得起來
-- **抽象流體 (Abstract Flow)** `inkflow` — 墨水在水裡擴散、液體、煙霧、光粒子。
-  - 感受：創意、科技、神秘
-  - 適合：AI、創意工作室、科技品牌、深色網站
-  - 搭配：abstract、lowkey、blurgrad
-  - 搜尋：`ink in water`、`abstract liquid`、`smoke black background`、`particles`
-  - 篩選：`--color` 品牌色（可能被忽略）
-  - 注意：純黑背景的流體可以用 CSS `mix-blend-mode: screen` 疊在深色網站上，邊緣會消失
-- **光暈漏光 (Light Leak)** `lightleak` — 底片漏光、彩色光暈緩緩飄過。
-  - 感受：溫暖、懷舊、夢幻
-  - 適合：攝影師、婚禮、音樂、作品集
-  - 搭配：film、goldenhour
-  - 搜尋：`light leak`、`lens flare overlay`
-  - 篩選：無
-  - 注意：通常拿來疊在照片上（`mix-blend-mode: screen`），不是單獨當背景
-- **手部工作 (Hands at Work)** `handsvideo` — 手在做事的近拍：打字、手作、沖咖啡。
-  - 感受：專注、手作、真實
-  - 適合：工作室、工藝、課程、服務流程
-  - 搭配：hands、shallowdof
-  - 搜尋：`hands crafting close up`、`barista pouring coffee slow motion`、`hands typing keyboard`
-  - 篩選：無
-  - 注意：有人味又不露臉；要挑沒有明顯剪接的單一鏡頭
-- **慢動作 (Slow Motion)** `slowmo` — 水花、粉末、布料、頭髮在慢動作下飄動。
-  - 感受：優雅、感官、高級
-  - 適合：飲料、美妝、時尚、運動
-  - 搭配：lowkey、macro
-  - 搜尋：`slow motion splash`、`powder explosion slow motion`、`fabric flowing slow motion`
-  - 篩選：無
-  - 注意：慢動作片段通常很短，循環接縫明顯；挑長一點的，或做成來回播放（boomerang）
-- **辦公情境 (Office B-roll)** `officebroll` — 辦公室裡的人走動、討論、打字。
-  - 感受：專業、團隊、日常
-  - 適合：招募、企業服務
-  - 搭配：teamwork、workspace
-  - 搜尋：`office people working candid`、`startup office`
-  - 篩選：無
-  - 注意：⚠️ 人像與圖庫感最重；不能當作你們的辦公室或員工。能用 `handsvideo` 或 `ambient` 取代就取代
+- **慢速空拍 (Slow Aerial Loop)** `aerialloop` — A drone gliding slowly over coasts, forests, or cities.
+  - Feel: big-picture, calm, a sense of scale
+  - Fits: travel, real estate, sustainability, brand openings
+  - Pairs: aerial, landscape
+  - Search: `aerial slow`, `drone ocean`, `drone forest`
+  - Filter: `--orientation landscape`
+  - Watch: full of detail, so it blurs most under compression; don't push the bitrate too low
+- **環境氛圍 (Ambient Nature)** `ambient` — Almost still footage: leaves swaying, water rippling, clouds drifting, curtains moving.
+  - Feel: quiet, soothing, premium
+  - Fits: skincare, wellbeing, luxury, hospitality
+  - Pairs: natlight, negspace
+  - Search: `leaves wind slow`, `calm water surface`, `curtain wind`
+  - Filter: none
+  - Watch: **the best kind of background**: little motion, small files, invisible loop seams
+- **縮時攝影 (Timelapse)** `timelapse` — City traffic, clouds, or day turning to night, sped up.
+  - Feel: rhythm, time, scale, urban
+  - Fits: start-ups, logistics, media, tech
+  - Pairs: urban, mblur
+  - Search: `city timelapse`, `clouds timelapse`, `traffic timelapse night`
+  - Filter: none
+  - Watch: fast motion means large files after compression; check the loop's start and end join up
+- **抽象流體 (Abstract Flow)** `inkflow` — Ink spreading in water, liquids, smoke, light particles.
+  - Feel: creative, techy, mysterious
+  - Fits: AI, creative studios, tech brands, dark sites
+  - Pairs: abstract, lowkey, blurgrad
+  - Search: `ink in water`, `abstract liquid`, `smoke black background`, `particles`
+  - Filter: `--color` brand colour (may be ignored)
+  - Watch: flows on pure black can be layered onto a dark site with CSS `mix-blend-mode: screen`, and the edges disappear
+- **光暈漏光 (Light Leak)** `lightleak` — Film light leaks and colourful flares drifting slowly across.
+  - Feel: warm, nostalgic, dreamy
+  - Fits: photographers, weddings, music, portfolios
+  - Pairs: film, goldenhour
+  - Search: `light leak`, `lens flare overlay`
+  - Filter: none
+  - Watch: usually layered over photos (`mix-blend-mode: screen`), not used alone as a background
+- **手部工作 (Hands at Work)** `handsvideo` — Close-ups of hands at work: typing, crafting, pouring coffee.
+  - Feel: focused, handmade, real
+  - Fits: studios, craft, courses, service processes
+  - Pairs: hands, shallowdof
+  - Search: `hands crafting close up`, `barista pouring coffee slow motion`, `hands typing keyboard`
+  - Filter: none
+  - Watch: human without faces; pick a single shot with no obvious cuts
+- **慢動作 (Slow Motion)** `slowmo` — Splashes, powder, fabric, or hair floating in slow motion.
+  - Feel: elegant, sensory, premium
+  - Fits: drinks, beauty, fashion, sports
+  - Pairs: lowkey, macro
+  - Search: `slow motion splash`, `powder explosion slow motion`, `fabric flowing slow motion`
+  - Filter: none
+  - Watch: slow-motion clips are usually short with obvious loop seams; pick longer ones, or play them back and forth (boomerang)
+- **辦公情境 (Office B-roll)** `officebroll` — People in an office walking, discussing, typing.
+  - Feel: professional, team, everyday
+  - Fits: recruiting, business services
+  - Pairs: teamwork, workspace
+  - Search: `office people working candid`, `startup office`
+  - Filter: none
+  - Watch: ⚠️ the heaviest on portrait risk and stock look; never present it as your office or staff. Replace with `handsvideo` or `ambient` whenever you can
 
-## 規格
+## Spec
 
-| 項目 | 建議 |
+| Item | Recommendation |
 |---|---|
-| 長度 | 6–15 秒，可以無縫循環 |
-| 解析度 | 寬 1280–1920px；1920 以上通常只是浪費流量 |
-| 檔案大小 | **≤ 3 MB**（`fetch.py` 超過會提醒） |
-| 音軌 | 刪掉（`-an`） |
-| 格式 | MP4（H.264）一定要有；可另外加 WebM（VP9）給支援的瀏覽器 |
-| HTML | `<video autoplay muted loop playsinline poster="…">`，四個屬性缺一不可 |
-| poster | 一定要有；它是影片載入前、手機省流量模式和減少動態時看到的畫面 |
-| 減少動態 | `prefers-reduced-motion: reduce` 時只顯示 poster |
-| 文字對比 | 影片上的文字加深色遮罩，對比至少 4.5:1 |
+| Length | 6–15 seconds, seamlessly loopable |
+| Resolution | 1280–1920 px wide; above 1920 usually just wastes data |
+| File size | **≤ 3 MB** (`fetch.py` warns above that) |
+| Audio track | remove it (`-an`) |
+| Format | MP4 (H.264) always; optionally WebM (VP9) for browsers that support it |
+| HTML | `<video autoplay muted loop playsinline poster="…">` — all four attributes are required |
+| Poster | always; it's what shows before the video loads, in data-saver mode on phones, and with reduced motion |
+| Reduced motion | show only the poster under `prefers-reduced-motion: reduce` |
+| Text contrast | dark scrim under text on video, at least 4.5:1 |
 
-## 壓縮與 poster（交給實作端）
+## Compression and poster (for whoever builds it)
 
 ```bash
-# 縮成 1280 寬、24fps、去掉音軌，適合網頁的 MP4
+# Scale to 1280 wide, 24 fps, drop audio: a web-friendly MP4
 ffmpeg -i in.mp4 -an -vf "scale=1280:-2,fps=24" -c:v libx264 -crf 28 -preset slow \
   -pix_fmt yuv420p -movflags +faststart hero.mp4
 
-# 給支援的瀏覽器用的 WebM（通常更小）
+# WebM for browsers that support it (usually smaller)
 ffmpeg -i in.mp4 -an -vf "scale=1280:-2,fps=24" -c:v libvpx-vp9 -crf 38 -b:v 0 hero.webm
 
-# 取第 1 秒當 poster
+# Take the frame at 1 s as the poster
 ffmpeg -ss 1 -i in.mp4 -frames:v 1 -q:v 3 hero-poster.jpg
 ```
 
-圖庫影片常有 20–30 秒，先剪到 10 秒左右（在 `-i` 前加 `-ss <起點秒數> -t 10`，挑一段頭尾接得起來的），檔案大小通常就跟著減少一半以上。還是超過 3 MB，再試 `-crf 30`，最後才縮到 960 寬。poster 再交給 `optimize-images` 轉 WebP。
+Stock clips often run 20–30 seconds. Trim to about 10 seconds first (add
+`-ss <start seconds> -t 10` before `-i`, choosing a stretch whose ends join up); file size
+usually drops by half or more. Still over 3 MB? Try `-crf 30`, and only then scale to
+960 wide. Hand the poster to `optimize-images` to convert it to WebP.

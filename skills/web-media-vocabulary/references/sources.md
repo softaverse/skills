@@ -1,86 +1,93 @@
-# 素材來源與授權
+# Sources and Licenses (素材來源與授權)
 
-這個 skill 只收**免費、可商用**的素材。授權白名單寫在 `scripts/sources.py`，搜尋時過濾一次，下載前再檢查一次，不在白名單上的不會出現、也下載不了。
+This skill only takes **free, commercially usable** media. The license whitelist lives in
+`scripts/sources.py`; it filters once at search time and checks again before download.
+Anything outside the whitelist never appears and can't be downloaded.
 
-## 白名單
+## Whitelist
 
-| 來源 | 收錄 | 網站上要標註嗎 | 使用方式 |
+| Source | Included | Attribution on the site? | How it's used |
 |---|---|---|---|
-| Pexels | 全部（Pexels License） | 不用（建議在 CREDITS 留紀錄） | 下載到專案 |
-| Unsplash | 全部，但排除付費的 Unsplash+ | **要**：授權本身不需要，但 API 規範要求顯示時標作者與 Unsplash | **用 CDN 連結**，不下載 |
-| Pixabay | 全部（Pixabay Content License） | 不用 | 下載到專案 |
-| Openverse | 只收 CC0、Public Domain Mark、CC BY | CC BY 要標註 | 下載到專案 |
-| Iconify | 只收 MIT、ISC、Apache-2.0、BSD-3-Clause、Unlicense、OFL-1.1、CC0、CC BY 的圖示集 | CC BY 的圖示集要標註 | 下載 SVG |
+| Pexels | everything (Pexels License) | not required (keep a CREDITS record anyway) | downloaded into the project |
+| Unsplash | everything except paid Unsplash+ | **yes**: the license doesn't need it, but the API terms require crediting the photographer and Unsplash where shown | **CDN links**, not downloaded |
+| Pixabay | everything (Pixabay Content License) | not required | downloaded into the project |
+| Openverse | only CC0, Public Domain Mark, CC BY | CC BY needs attribution | downloaded into the project |
+| Iconify | only sets under MIT, ISC, Apache-2.0, BSD-3-Clause, Unlicense, OFL-1.1, CC0, CC BY | CC BY sets need attribution | SVGs downloaded |
 
-**一律排除**：
-- NC（非商業）：不能商用。
-- ND（禁止改作）：網站幾乎一定會裁切、調色、壓縮。
-- SA（相同方式分享）：改作要用同樣授權釋出，網站做不到。
-- GPL、MPL 圖示集：copyleft 條款，不適合直接放進網站。
-- 付費或混合授權的圖庫：Freepik、Shutterstock、Adobe Stock、Unsplash+、iStock。免費區常常要標註或有額外限制，而且和付費素材混在一起，容易誤用。
-- Wikimedia Commons：大量是 CC BY-SA，第一版不收。
+**Always excluded**:
+- NC (non-commercial): can't be used commercially.
+- ND (no derivatives): a website almost always crops, recolours, or compresses.
+- SA (share-alike): derivatives must be released under the same license, which a website can't do.
+- GPL and MPL icon sets: copyleft terms that don't suit dropping into a website.
+- Paid or mixed-license libraries: Freepik, Shutterstock, Adobe Stock, Unsplash+, iStock. Their free tiers often require attribution or carry extra limits, and mixed with paid items they are easy to misuse.
+- Wikimedia Commons: largely CC BY-SA; not included in the first version.
 
-## 「可商用」也不包含的事
+## What "commercially usable" doesn't cover
 
-圖庫授權處理的是**著作權**。下面這些是別的權利，授權不保證：
+Stock licenses deal with **copyright**. These are separate rights the license doesn't
+guarantee:
 
-| 風險 | 說明 | skill 怎麼處理 |
+| Risk | Explanation | How the skill handles it |
 |---|---|---|
-| 肖像權 | 圖庫大多沒有保證有模特兒授權書。可辨識的人用在「暗示代言」「假裝是客戶或員工」「敏感主題（疾病、債務、犯罪）」都有風險 | 照片的描述裡有人物字眼的，比較頁標 ⚠️ 可能含人像（插畫不標） |
-| 商標 | 畫面裡的 Logo、產品外觀、招牌屬於別人 | 有品牌關鍵字的標 ⚠️ 可能含商標 |
-| 原樣轉售 | 把素材原封不動當商品賣（桌布、印刷品、模板、素材包） | 在 SKILL.md 的規則裡說明 |
-| 誤導 | 圖庫人像當成「我們的團隊」「客戶見證」 | 一律不行，見 `slots.md` |
+| Portrait rights | Most stock doesn't guarantee a model release. Recognisable people used to "imply endorsement", "pose as clients or staff", or on "sensitive topics (illness, debt, crime)" are risky | Photos whose description mentions people get ⚠️ 可能含人像 ("may contain people") on the board (not illustrations) |
+| Trademarks | Logos, product designs, and signs in the frame belong to others | Brand keywords get ⚠️ 可能含商標 ("may contain trademarks") |
+| Resale as-is | Selling the media unchanged as a product (wallpapers, prints, templates, asset packs) | Covered in SKILL.md's rules |
+| Misleading use | Stock people presented as "our team" or "client testimonials" | Never allowed; see `slots.md` |
 
-⚠️ 標記是用關鍵字猜的，不是辨識結果：沒有標記不代表沒有人或商標，挑的時候仍要用眼睛看一次。
+⚠️ flags are guesses from keywords, not recognition results: no flag doesn't mean no
+people or trademarks. Look at every pick with your own eyes.
 
-## 各來源
+## Per source
 
 ### Pexels
-- 內容：照片、影片。影片是背景影片的主要來源。
-- Key：`PEXELS_API_KEY`，到 https://www.pexels.com/api/ 免費申請。2026 年 10 月時 Pexels 暫停受理新的 API 申請；沒有 key 時，照片靠 Unsplash 與 Pixabay，背景影片只剩 Pixabay。
-- 限流：預設每小時 200 次、每月 20,000 次（以申請時的官方頁面為準）。
-- 授權：Pexels License，可商用、免標註；不能原樣轉售，不能用來暗示人物代言。https://www.pexels.com/license/
-- API 規範：要顯示 Pexels 連結，盡量標註攝影師。比較頁有顯示；網站本身不強制。
-- 尺寸：可以下載原圖，`fetch.py` 會用 Pexels CDN 縮到版位需要的寬度（`?w=`），不會下載 6000px 的原檔。
-- 顏色篩選：支援顏色名稱或 hex（`--color "#e8d5c4"`），可以直接用品牌色搜。
+- Content: photos and videos. The main source for background video.
+- Key: `PEXELS_API_KEY`, free at https://www.pexels.com/api/. As of October 2026 Pexels had paused new API sign-ups; without a key, photos come from Unsplash and Pixabay and background video from Pixabay alone.
+- Rate limits: by default 200 requests/hour and 20,000/month (check the official page at sign-up).
+- License: Pexels License — commercial use, no attribution; no resale as-is, no implying endorsement by people shown. https://www.pexels.com/license/
+- API terms: show a Pexels link and credit photographers where possible. The board does; the website itself isn't required to.
+- Size: originals can be downloaded; `fetch.py` uses the Pexels CDN to resize to the slot width (`?w=`) instead of downloading 6000 px originals.
+- Colour filter: colour names or hex (`--color "#e8d5c4"`), so you can search by brand colour directly.
 
 ### Unsplash
-- 內容：照片。整體質感最高、最有「攝影作品感」。
-- Key：`UNSPLASH_ACCESS_KEY`，到 https://unsplash.com/developers 建立應用程式，用 Access Key。
-- 限流：Demo 模式每小時 50 次；申請上線（Production）後每小時 5,000 次。
-- 授權：Unsplash License，可商用、免標註。https://unsplash.com/license
-- **API 規範（重要）**：
-  1. 必須使用 API 回傳的 hotlink 圖片網址（`photo.urls`），所以 `fetch.py` 不下載，而是產生 `<img srcset>` 程式碼。好處是 Unsplash 的 CDN 會自動依寬度縮圖、轉 WebP/AVIF。
-  2. 使用者選定圖片時，必須呼叫 `download_location`，`fetch.py` 會自動做。
-  3. 顯示時要標註攝影師與 Unsplash，並連回他們的頁面（連結帶 `utm_source`）。`fetch.py` 會印出標註文字。
-- 排除：`premium` 或 `plus` 為 true 的 Unsplash+ 付費圖片。
+- Content: photos. The highest overall quality, the most "photographic work" feel.
+- Key: `UNSPLASH_ACCESS_KEY`; create an application at https://unsplash.com/developers and use its Access Key.
+- Rate limits: 50/hour in Demo mode; 5,000/hour once approved for Production.
+- License: Unsplash License — commercial use, no attribution. https://unsplash.com/license
+- **API terms (important)**:
+  1. You must use the hotlinked image URLs the API returns (`photo.urls`), so `fetch.py` doesn't download; it generates an `<img srcset>` snippet. Bonus: Unsplash's CDN resizes by width and converts to WebP/AVIF automatically.
+  2. When the user picks an image, `download_location` must be called; `fetch.py` does this automatically.
+  3. Where shown, credit the photographer and Unsplash with links back to their pages (links carry `utm_source`). `fetch.py` prints the attribution text.
+- Excluded: paid Unsplash+ images where `premium` or `plus` is true.
 
 ### Pixabay
-- 內容：照片、插畫、向量、影片。插畫的主要來源。
-- Key：`PIXABAY_API_KEY`，到 https://pixabay.com/api/docs/ 登入後就會看到。
-- 限流：每 60 秒 100 次。官方要求搜尋結果**快取 24 小時**：同一組關鍵字不要重複搜，session 檔就是快取。
-- 授權：Pixabay Content License，可商用、免標註；不能原樣轉售，不能用在誤導或違法的用途，可辨識的人物或品牌可能需要另外取得同意。https://pixabay.com/service/license-summary/
-- API 規範：搜尋結果要顯示來自 Pixabay（比較頁有）；**不能永久 hotlink**，要下載到自己的伺服器（`fetch.py` 會下載）。
-- 尺寸限制：一般帳號透過 API 最大只拿得到 1280px；原圖與向量 SVG 要申請 full API access，或到網站手動下載。Hero 需要 1920px 以上時，比較頁會標出「下載上限 1280px」。
-- 圖片網址 24 小時後失效，`fetch.py` 下載前會用 id 重新查一次。
+- Content: photos, illustrations, vectors, videos. The main illustration source.
+- Key: `PIXABAY_API_KEY`, shown at https://pixabay.com/api/docs/ once signed in.
+- Rate limits: 100 requests per 60 seconds. They require search results to be **cached for 24 hours**: don't repeat identical searches; the session file is the cache.
+- License: Pixabay Content License — commercial use, no attribution; no resale as-is, no misleading or illegal use; recognisable people or brands may need separate consent. https://pixabay.com/service/license-summary/
+- API terms: search results must show they come from Pixabay (the board does); **no permanent hotlinking** — download to your own server (`fetch.py` does).
+- Size limits: a standard account gets at most 1280 px via the API; originals and vector SVGs need full API access or a manual download from the site. When a hero needs 1920 px or more, the board marks "download capped at 1280 px".
+- Image URLs expire after 24 hours; `fetch.py` looks the id up again before downloading.
 
 ### Openverse
-- 內容：彙整 Flickr、博物館等來源的 CC 授權圖片。量大、品質參差，適合找特定主題（歷史、科學、自然）。
-- Key：不用。匿名使用的限流比較嚴，連續大量查詢會被擋。
-- 授權：每張不同，只收 CC0、PDM、CC BY。CC BY 一定要標註，API 會回傳標註文字，`fetch.py` 照抄。
-- 注意：原圖放在各個來源網站，偶爾會失效；不是每張都有寬高資訊。
+- Content: CC-licensed images aggregated from Flickr, museums, and more. Large and uneven in quality; good for specific subjects (history, science, nature).
+- Key: none. Anonymous use has stricter rate limits; bursts of queries get blocked.
+- License: varies per image; only CC0, PDM, and CC BY are taken. CC BY always needs attribution; the API returns the attribution text and `fetch.py` copies it.
+- Note: originals live on the source sites and occasionally disappear; not every image has width and height.
 
 ### Iconify
-- 內容：200 多套開源圖示集的 SVG。
-- Key：不用。
-- 授權：每套不同，依 SPDX 代碼過濾，詳見 `icons.md`。
-- 不收「Archive / Unmaintained」分類的圖示集。
+- Content: SVGs from 200+ open-source icon sets.
+- Key: none.
+- License: varies per set, filtered by SPDX code; see `icons.md`.
+- Sets in the "Archive / Unmaintained" category are excluded.
 
-## 沒有 key 的時候
+## Without keys
 
-`search.py` 會跳過沒有 key 的來源，並在輸出裡寫 `skipped: set PEXELS_API_KEY`。看到這行時告訴使用者：哪個來源沒用到、申請連結在哪、申請只要幾分鐘。只有 Openverse 和 Iconify 也能跑，但照片數量和品質會差很多。
+`search.py` skips sources without a key and writes `skipped: set PEXELS_API_KEY` in its
+output. When you see it, tell the user which source wasn't used, where to sign up, and
+that it takes a few minutes. Openverse and Iconify alone still work, but photo volume and
+quality drop a lot.
 
-key 放在 shell 設定檔（例如 `~/.zshrc`）：
+Keys go in the shell profile (e.g. `~/.zshrc`):
 
 ```bash
 export PEXELS_API_KEY="..."
@@ -88,6 +95,8 @@ export UNSPLASH_ACCESS_KEY="..."
 export PIXABAY_API_KEY="..."
 ```
 
-不要把 key 寫進專案檔案或 commit。值是 `...`、`your-key` 這類佔位文字時，會當作沒有 key。
+Never write keys into project files or commit them. Placeholder values such as `...` or
+`your-key` are treated as no key.
 
-改了 `~/.zshrc` 之後，已經開著的 shell 讀不到新的值；開新的終端機，或用 `zsh -ic 'python3 …'` 跑腳本。
+After editing `~/.zshrc`, shells that are already open can't see the new value; open a new
+terminal or run the script via `zsh -ic 'python3 …'`.

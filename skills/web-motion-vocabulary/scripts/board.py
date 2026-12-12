@@ -24,7 +24,11 @@ import webbrowser
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 ENTRY = re.compile(r"^- \*\*(.+?)\*\* `([a-z0-9]+)` — (.+)$")
-FIELD = re.compile(r"^  - (感受|適合|搭配|注意|工具|成本|手機|減少動態|來源|Demo)：(.+)$")
+FIELD = re.compile(r"^  - (Feel|Fits|Pairs|Watch|Tool|Cost|Mobile|Reduced motion|Source|Demo|"
+                   r"感受|適合|搭配|注意|工具|成本|手機|減少動態|來源)[:：] ?(.+)$")
+# The demo runtime keys fields by their Chinese labels; English labels map onto them.
+FIELD_KEY = {"Feel": "感受", "Fits": "適合", "Pairs": "搭配", "Watch": "注意", "Tool": "工具",
+             "Cost": "成本", "Mobile": "手機", "Reduced motion": "減少動態", "Source": "來源"}
 
 
 def load_vocabulary():
@@ -39,7 +43,7 @@ def load_vocabulary():
                 continue
             m = FIELD.match(line)
             if m and current:
-                current["fields"][m[1]] = m[2]
+                current["fields"][FIELD_KEY.get(m[1], m[1])] = m[2]
     return vocab
 
 

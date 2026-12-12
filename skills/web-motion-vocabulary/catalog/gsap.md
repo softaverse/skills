@@ -1,47 +1,51 @@
 # GSAP
 
-GSAP 本身與所有外掛目前都免費（授權不是一般的開源授權，商用前看 https://gsap.com/licensing/ ）。與框架無關；React 用 `@gsap/react` 的 `useGSAP()`，元件卸載時會自動清理。外掛要先 `gsap.registerPlugin()`。
+GSAP and all its plugins are currently free (the license isn't a standard open-source
+license; read https://gsap.com/licensing/ before commercial use). Framework-agnostic; in
+React use `useGSAP()` from `@gsap/react`, which cleans up when components unmount.
+Plugins must be registered first with `gsap.registerPlugin()`.
 
-格式：`**名稱** — 中文說明 → 對應效果 id · 官方文件`。手動維護，不由腳本同步。
+Format: `**Name** — description → matching effect id · official docs`. Maintained by
+hand, not synced by a script.
 
-## 核心
+## Core
 
-- **Tween／Timeline** — 補間動畫與時間軸，把多段動畫排在同一條時間線上；固定畫面敘事的骨架 → `pinned`、`scrollzoom` · https://gsap.com/docs/v3/GSAP/Timeline/
-- **gsap.context()** — 把一個元件裡建立的動畫收在一起，一次 `revert()` 全部清掉（含 ScrollTrigger） · https://gsap.com/docs/v3/GSAP/gsap.context()/
-- **gsap.matchMedia()** — 依螢幕寬度或 `prefers-reduced-motion` 建立不同動畫，條件不成立時自動清理 · https://gsap.com/docs/v3/GSAP/gsap.matchMedia()/
-- **gsap.quickTo()** — 為反覆更新的數值（如游標位置）建立高效能的補間 → `magnet` · https://gsap.com/docs/v3/GSAP/gsap.quickTo()/
-- **React 整合（useGSAP）** — React 裡使用 GSAP 的官方方式與清理規則 · https://gsap.com/resources/React/
+- **Tween / Timeline** — Tweens and timelines, putting several animations on one shared timeline; the backbone of pinned storytelling → `pinned`, `scrollzoom` · https://gsap.com/docs/v3/GSAP/Timeline/
+- **gsap.context()** — Collects the animations created in a component so one `revert()` clears them all (including ScrollTrigger) · https://gsap.com/docs/v3/GSAP/gsap.context()/
+- **gsap.matchMedia()** — Different animations per screen width or `prefers-reduced-motion`, cleaned up automatically when a condition stops matching · https://gsap.com/docs/v3/GSAP/gsap.matchMedia()/
+- **gsap.quickTo()** — A high-performance tween for values updated over and over (like the cursor position) → `magnet` · https://gsap.com/docs/v3/GSAP/gsap.quickTo()/
+- **React integration (useGSAP)** — The official way to use GSAP in React, and its cleanup rules · https://gsap.com/resources/React/
 
-## 捲動
+## Scroll
 
-- **ScrollTrigger** — 用捲動位置觸發或驅動（scrub）動畫，也能把元素釘住（pin） → `parallax`、`pinned`、`hscroll`、`scrollzoom`、`linedraw` · https://gsap.com/docs/v3/Plugins/ScrollTrigger/
-- **ScrollSmoother** — GSAP 自己的平滑捲動，與 ScrollTrigger 深度整合；和 Lenis 二擇一 → `smooth` · https://gsap.com/docs/v3/Plugins/ScrollSmoother/
-- **ScrollToPlugin** — 平滑捲動到指定位置或元素（錨點導覽） · https://gsap.com/docs/v3/Plugins/ScrollToPlugin/
-- **Observer** — 統一偵測滾輪、觸控、指標的手勢與方向，用來做「捲一下切一頁」 · https://gsap.com/docs/v3/Plugins/Observer/
+- **ScrollTrigger** — Triggers or drives (scrub) animations from scroll position, and can pin elements → `parallax`, `pinned`, `hscroll`, `scrollzoom`, `linedraw` · https://gsap.com/docs/v3/Plugins/ScrollTrigger/
+- **ScrollSmoother** — GSAP's own smooth scrolling, deeply integrated with ScrollTrigger; use it or Lenis, not both → `smooth` · https://gsap.com/docs/v3/Plugins/ScrollSmoother/
+- **ScrollToPlugin** — Smoothly scrolls to a position or element (anchor navigation) · https://gsap.com/docs/v3/Plugins/ScrollToPlugin/
+- **Observer** — Unified detection of wheel, touch, and pointer gestures and direction, for "one scroll, one page" · https://gsap.com/docs/v3/Plugins/Observer/
 
-## 文字
+## Text
 
-- **SplitText** — 把文字拆成行、詞、字，可以加遮罩，做逐行或逐字進場 → `splitreveal` · https://gsap.com/docs/v3/Plugins/SplitText/
-- **ScrambleTextPlugin** — 文字先變亂碼再解出正確內容 → `scramble` · https://gsap.com/docs/v3/Plugins/ScrambleTextPlugin/
-- **TextPlugin** — 逐字替換文字內容，可做打字機效果 · https://gsap.com/docs/v3/Plugins/TextPlugin/
+- **SplitText** — Splits text into lines, words, and characters, optionally masked, for line-by-line or character-by-character entrances → `splitreveal` · https://gsap.com/docs/v3/Plugins/SplitText/
+- **ScrambleTextPlugin** — Text turns into scrambled symbols, then resolves into the right content → `scramble` · https://gsap.com/docs/v3/Plugins/ScrambleTextPlugin/
+- **TextPlugin** — Replaces text content character by character, for a typewriter effect · https://gsap.com/docs/v3/Plugins/TextPlugin/
 
-## SVG 與路徑
+## SVG and paths
 
-- **DrawSVGPlugin** — 讓 SVG 線條像被畫出來 → `linedraw` · https://gsap.com/docs/v3/Plugins/DrawSVGPlugin/
-- **MorphSVGPlugin** — 一個 SVG 形狀變形成另一個 · https://gsap.com/docs/v3/Plugins/MorphSVGPlugin/
-- **MotionPathPlugin** — 讓元素沿著路徑移動 · https://gsap.com/docs/v3/Plugins/MotionPathPlugin/
+- **DrawSVGPlugin** — Makes SVG lines look as if they're being drawn → `linedraw` · https://gsap.com/docs/v3/Plugins/DrawSVGPlugin/
+- **MorphSVGPlugin** — Morphs one SVG shape into another · https://gsap.com/docs/v3/Plugins/MorphSVGPlugin/
+- **MotionPathPlugin** — Moves elements along a path · https://gsap.com/docs/v3/Plugins/MotionPathPlugin/
 
-## 版面與互動
+## Layout and interaction
 
-- **Flip** — 記下版面變化前後的位置，再平滑過渡（篩選、展開、排序） · https://gsap.com/docs/v3/Plugins/Flip/
-- **Draggable** — 讓元素可以拖曳、旋轉，可加邊界與吸附 · https://gsap.com/docs/v3/Plugins/Draggable/
-- **InertiaPlugin** — 放手後依速度慣性滑行，常搭配 Draggable · https://gsap.com/docs/v3/Plugins/InertiaPlugin/
-- **Physics2DPlugin** — 依速度、角度、重力做拋物運動（彩帶、碎片） · https://gsap.com/docs/v3/Plugins/Physics2DPlugin/
+- **Flip** — Records positions before and after a layout change, then transitions smoothly (filtering, expanding, sorting) · https://gsap.com/docs/v3/Plugins/Flip/
+- **Draggable** — Makes elements draggable and rotatable, with bounds and snapping · https://gsap.com/docs/v3/Plugins/Draggable/
+- **InertiaPlugin** — Glides with inertia after release, based on velocity; often paired with Draggable · https://gsap.com/docs/v3/Plugins/InertiaPlugin/
+- **Physics2DPlugin** — Projectile motion from velocity, angle, and gravity (confetti, debris) · https://gsap.com/docs/v3/Plugins/Physics2DPlugin/
 
-## 緩動與工具
+## Easing and tools
 
-- **Eases** — 內建緩動曲線一覽，決定動畫「怎麼加速減速」 · https://gsap.com/docs/v3/Eases/
-- **CustomEase** — 自己畫緩動曲線 · https://gsap.com/docs/v3/Eases/CustomEase/
-- **CustomBounce** — 自訂彈跳，含落地壓扁效果 · https://gsap.com/docs/v3/Eases/CustomBounce/
-- **CustomWiggle** — 自訂搖晃抖動 · https://gsap.com/docs/v3/Eases/CustomWiggle/
-- **GSDevTools** — 開發時用的時間軸控制面板，可以逐格檢查動畫 · https://gsap.com/docs/v3/Plugins/GSDevTools/
+- **Eases** — The built-in easing curves, deciding how an animation speeds up and slows down · https://gsap.com/docs/v3/Eases/
+- **CustomEase** — Draw your own easing curve · https://gsap.com/docs/v3/Eases/CustomEase/
+- **CustomBounce** — Custom bounces, including squash on landing · https://gsap.com/docs/v3/Eases/CustomBounce/
+- **CustomWiggle** — Custom wiggles and shakes · https://gsap.com/docs/v3/Eases/CustomWiggle/
+- **GSDevTools** — A timeline control panel for development, to inspect animations frame by frame · https://gsap.com/docs/v3/Plugins/GSDevTools/
