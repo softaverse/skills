@@ -76,8 +76,9 @@ themselves have no runtime.
   - [**Route Skill References**](./skills/route-skill-references) — refactor a bloated skill into a lean `SKILL.md` plus on-demand reference files.
 - **System maintenance**
   - [**Disk Audit**](./skills/disk-audit) — scan a macOS disk for reclaimable space and report a tiered cleanup list with commands.
-- **Audio**
+- **Audio and video**
   - [**Voice Polish**](./skills/voice-polish) — polish a voiceover or podcast recording with an ffmpeg vocal chain: even out tone and level differences between clips, audition presets at matched loudness, tweak, and master to a platform loudness target.
+  - [**YouTube Download**](./skills/yt-download) — download YouTube videos, Shorts, or playlists with yt-dlp (best-quality mp4, optional subtitles or audio only), retry automatically after login or outdated-yt-dlp failures, and extract settled keyframes plus a contact sheet for style analysis.
 <!-- END SKILLS -->
 
 ## Using these skills locally
