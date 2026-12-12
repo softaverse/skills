@@ -1,83 +1,115 @@
 ---
 name: yt-download
-description: 用 yt-dlp 下載 YouTube 影片／Shorts（最高畫質合成 mp4，可選字幕、純音訊、整個播放清單），失敗時自動判斷是要更新 yt-dlp 還是要用瀏覽器登入狀態。當使用者貼出 youtube.com / youtu.be / shorts 連結並想「下載」、「抓下來」、「存成 mp4」、「拿來參考」、「抓字幕」、「只要音檔」時使用，即使沒有講到 yt-dlp；也適用於「這支影片能下載嗎」這類問句。Download YouTube videos or Shorts locally with yt-dlp.
+description: Download YouTube videos or Shorts locally with yt-dlp (best quality merged to mp4, optional subtitles, audio only, or a whole playlist), and on failure work out whether yt-dlp needs updating or the browser's login cookies are needed. Can also extract keyframes for studying a video's visual style. Use when the user pastes a youtube.com / youtu.be / shorts link and wants to download it, save it as mp4, keep it for reference, grab subtitles, or get just the audio — 「下載」「抓下來」「存成 mp4」「拿來參考」「抓字幕」「只要音檔」 — even without mentioning yt-dlp; also for questions like "can this video be downloaded?" / 「這支影片能下載嗎」.
 ---
 
-# YouTube 下載
+# YouTube Download
 
-用 bundled script 下載。不要每次重新組 yt-dlp 參數：script 已經處理好畫質選擇、合成 mp4、檔名、跳過已下載的影片，以及失敗時該怎麼重試。
+Download with the bundled script. Don't assemble yt-dlp flags each time: the script
+already handles quality selection, merging to mp4, file names, skipping videos that are
+already downloaded, and how to retry on failure.
 
-script 放在這個 skill 資料夾的 `scripts/` 底下。用載入 skill 時給的 base directory 組出路徑，不要寫死 `~/.claude/skills/...`，因為 skill 可能從別的位置安裝或 symlink 過來：
+The scripts live in this skill's `scripts/` folder. Build the path from the base
+directory given when the skill loads; don't hard-code `~/.claude/skills/...`, because the
+skill may be installed or symlinked somewhere else:
 
 ```bash
-D="<這個 skill 的 base directory>/scripts"
+D="<this skill's base directory>/scripts"
 S="$D/yt-download.sh"
 ```
 
-## 流程
+## Flow
 
-1. **確認用途**。使用者只問「能不能下載」時，先說明可以、要放在哪裡，再下載。已經明確要下載就直接做。
-2. **先試跑**（很快，不會下載任何東西），確認連結有效，也先看到標題和長度：
+1. **Confirm the intent.** If the user only asks whether it can be downloaded, say yes
+   and where it would go, then download. If they clearly want it downloaded, just do it.
+2. **Dry run first** (fast, downloads nothing) to check the links work and see titles
+   and lengths:
    ```bash
    $S --dry-run URL1 URL2 ...
    ```
-3. **下載**。預設存到 `~/Downloads/yt-ref/`，使用者有指定資料夾就加 `-o`：
+3. **Download.** Default destination is `~/Downloads/yt-ref/`; add `-o` if the user names
+   a folder:
    ```bash
-   $S URL1 URL2 ...                    # 影片 mp4
-   $S --subs URL ...                   # 加字幕 .srt（中文 + 英文，含自動字幕）
-   $S --audio URL ...                  # 只要音訊 m4a
-   $S -o ~/Movies/ref --playlist URL   # 整個播放清單
+   $S URL1 URL2 ...                    # video, mp4
+   $S --subs URL ...                   # plus .srt subtitles (Chinese + English, incl. auto-captions)
+   $S --audio URL ...                  # audio only, m4a
+   $S -o ~/Movies/ref --playlist URL   # a whole playlist
    ```
-   每完成一個檔案，script 會印一行 `SAVED <路徑>`。回報時列出這些路徑。
-4. **失敗就依照 script 印的 `HINT` 重試一次**：
-   - `HINT login needed` → 加 `--cookies chrome`（或使用者登入 YouTube 用的瀏覽器）。macOS 可能跳出鑰匙圈授權視窗，先告訴使用者會有這個視窗。
-   - `HINT yt-dlp is probably outdated` → 加 `--update`。它會判斷 yt-dlp 是用 pip、pipx、brew 還是 standalone 安裝的，再用對應方式更新。
+   The script prints one `SAVED <path>` line per finished file. List those paths when
+   you report back.
+4. **On failure, retry once as the script's `HINT` says:**
+   - `HINT login needed` → add `--cookies chrome` (or whichever browser the user is
+     signed in to YouTube with). macOS may show a Keychain permission prompt; tell the
+     user to expect it.
+   - `HINT yt-dlp is probably outdated` → add `--update`. It detects whether yt-dlp was
+     installed with pip, pipx, brew, or as a standalone binary and updates it that way.
+   - `HINT JS challenge solver missing` → **can appear even when the download
+     succeeds.** YouTube's JS challenge wasn't solved, so the best formats may have been
+     skipped (e.g. 360p instead of 4K). The fix is installing `yt-dlp[default]`, which
+     ships the `yt-dlp-ejs` solver and needs deno or node at runtime. Ask the user first;
+     once they agree, run `--update` (with a pip install that is exactly what it does),
+     then download again.
 
-   - `HINT JS challenge solver missing` → **下載成功也可能出現**。代表 YouTube 的 JS 驗證沒破解，最高畫質可能被跳過（例如 4K 只拿到 360p）。修法是裝 `yt-dlp[default]`，它附帶 `yt-dlp-ejs` 破解腳本，執行時需要 deno 或 node。先問使用者，同意後跑 `--update`（pip 安裝時就是做這件事），再重新下載。
+   If one retry following the HINT still fails, show the user the error verbatim. Don't
+   keep trying random flags.
 
-   照 HINT 重試一次還是失敗，就把錯誤訊息原文給使用者看，不要一直換參數亂試。
+## Required tools
 
-## 需要的工具
+- `yt-dlp` — if missing, the script prints `MISSING`; ask the user to run
+  `brew install yt-dlp`.
+- `ffmpeg` — merges video and audio into mp4.
 
-- `yt-dlp`：沒裝的話 script 會印 `MISSING`，請使用者執行 `brew install yt-dlp`。
-- `ffmpeg`：負責把影像和音訊合成 mp4。
+Never install anything without asking the user first.
 
-不要擅自幫使用者安裝東西，先問過。
+## Extra arguments
 
-## 其他參數
-
-`--` 後面的參數會原封不動交給 yt-dlp。例如只抓某一段：
+Anything after `--` is passed to yt-dlp unchanged. For example, only one section:
 
 ```bash
 $S URL -- --download-sections "*0:10-0:40"
 ```
 
-或限制解析度：
+Or cap the resolution:
 
 ```bash
 $S URL -- -S "res:1080"
 ```
 
-## 拿來分析風格：抽關鍵畫面
+## Studying the style: extract keyframes
 
-使用者要研究影片的視覺、動態、構圖、節奏，或要把截圖交給別人（或別的 AI）分析時，下載完接著抽關鍵畫面：
+When the user wants to study a video's visuals, motion, composition, or pacing, or hand
+screenshots to someone else (or another AI) to analyse, extract keyframes after the
+download:
 
 ```bash
-python3 -I "$D/keyframes.py" "<影片.mp4>" -n 8     # 預設 8 張，最少 5 張；短片會自動減少
+python3 -I "$D/keyframes.py" "<video.mp4>" -n 8     # default 8, minimum 5; fewer for short clips
 ```
 
-script 會先用 ffmpeg 的場景分數找出切換點，挑最明顯的幾個切點，再到每個切點後 0.2–1.5 秒內找畫面變化最小的那一刻擷取。這樣拿到的是畫面停穩之後的樣子，不是甩鏡頭或淡入中的模糊畫面。切點不夠時（例如整支是一鏡到底的動態圖像），就在最大的空檔平均補齊。第一張固定是開場（hook），取最初 1.5 秒內最穩的一刻。
+The script uses ffmpeg scene scores to find cuts, picks the strongest ones, and in the
+0.2–1.5 s after each cut grabs the moment with the least change between frames. So you
+get the shot once it has settled, not a blurred whip pan or a fade-in. When there aren't
+enough cuts (say, one continuous motion-graphics take), it fills the largest gaps evenly.
+The first frame is always the opening (the hook): the steadiest moment in the first 1.5 s.
 
-輸出到影片旁邊的 `<標題>_keyframes/`：
+Output goes to `<title>_keyframes/` next to the video:
 
-- `kNN_<秒數>s.jpg`：一張一個關鍵畫面，檔名帶時間碼，分析節奏時用得到。長邊最多 1920px，方便上傳。
-- `sheet.jpg`：所有關鍵畫面並排成一張，一眼看完整支的結構。
-- `keyframes.txt`：時間碼清單。
+- `kNN_<seconds>s.jpg` — one keyframe each, with the timecode in the name for pacing
+  analysis. Long edge at most 1920 px, easy to upload.
+- `sheet.jpg` — all keyframes side by side, the whole video's structure at a glance.
+- `keyframes.txt` — the list of timecodes.
 
-回報時，每支影片列出 `SHEET` 和各張 `FRAME` 的路徑，並自己打開 `sheet.jpg` 看一眼，確認沒有抽到黑畫面或轉場殘影。有的話，用 `--settle 0.6` 重抽（切點後至少等這麼久才開始找）。整段一直在推鏡、沒有停下來的鏡頭，抽出來本來就會糊，那是影片的手法，不是抽錯。重抽會覆蓋上一次的 `kNN_*.jpg`。
+When you report, list each video's `SHEET` and `FRAME` paths, and open `sheet.jpg`
+yourself to check there are no black frames or transition leftovers. If there are,
+re-run with `--settle 0.6` (wait at least that long after a cut before searching). A
+shot that keeps pushing in and never settles will come out blurred; that is the video's
+technique, not a bad extraction. A re-run overwrites the previous `kNN_*.jpg`.
 
-靜態截圖看不出動畫怎麼動。使用者要分析 Motion Language 或 Timing 時，要提醒他們：原始 mp4 加上時間碼，才看得出物件怎麼進場、退場，節奏快慢。
+Still frames can't show how an animation moves. When the user wants to analyse motion
+language or timing, remind them that the original mp4 plus timecodes is what shows how
+objects enter and exit and how fast the rhythm is.
 
-## 提醒使用者（簡短講一次就好）
+## Reminder for the user (say it once, briefly)
 
-YouTube 服務條款原則上不允許下載，影片著作權屬於原作者。拿來研究、參考沒問題，但不要把原片段重新發布。這句話只講一次，不要每次下載都重複說教。
+YouTube's Terms of Service generally don't allow downloading, and the copyright belongs
+to the creator. Using it for research and reference is fine, but don't republish the
+original footage. Say this once; don't lecture on every download.

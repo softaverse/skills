@@ -1,39 +1,40 @@
-# 改寫句型與範例
+# Rewrite Patterns and Examples (改寫句型與範例)
 
-## 1. 四種基本句型
+## 1. Four basic patterns
 
-### 句型 A：狀況 → 改變
+### Pattern A: situation → change
 
-先講他遇到的狀況，再講之後會變成怎樣。最常用。
+State the situation they face first, then what it becomes. The most common pattern.
 
 > 修改前：提供跨系統資料串接服務，提升營運效率。
 > 修改後：同一筆訂單不用再打三次。客人下單後，Excel、出貨單和發票自動跟著更新。
 
-### 句型 B：以前 → 現在
+### Pattern B: before → now
 
-適合自動化、系統化類的服務。
+Fits automation and systematisation services.
 
 > 修改前：報表自動化與資料視覺化儀表板建置。
 > 修改後：以前做月報要花半天，現在打開手機就看得到昨天賺多少。
 
-### 句型 C：它會做什麼（替代名詞）
+### Pattern C: what it does (a role instead of a noun)
 
-把技術名詞換成「會做事的角色」。適合 AI 類服務。
+Replace the technical noun with a role that does work. Fits AI services.
 
 > 修改前：導入 AI Agent，實現智慧客服。
 > 修改後：一位 24 小時不下班的 AI 店員：回答價錢、推薦商品、幫客人預約。
 
-### 句型 D：你只要… 其他交給我
+### Pattern D: you just… I handle the rest
 
-降低老闆的心理門檻，適合 CTA 和合作流程。
+Lowers the owner's barrier to act. Fits CTAs and how-we-work sections.
 
 > 修改前：提供需求訪談、系統規劃、開發、部署與維運之完整服務。
 > 修改後：你只要告訴我生意卡在哪，從規劃、做出來到上線後的照顧，都交給我。
 
-## 2. 標題公式
+## 2. Headline formulas
 
-主標題要讓老闆 3 秒內知道「這跟我有什麼關係」。副標補充怎麼做到。
-**主標和副標要講同一件事。**老闆只讀主標，主標講不清楚他就走了。
+The headline must tell the owner within 3 seconds why this matters to them. The subhead
+adds how. **Headline and subhead must say the same thing.** The owner reads only the
+headline; if it isn't clear, they leave.
 
 | 公式 | 範例 |
 |---|---|
@@ -45,15 +46,15 @@
 | ___ 的那個人 | 老闆身邊懂 AI 的那個人 |
 | 從 ___ 到 ___ | 從 Excel 到專屬系統，一步一步來 |
 
-選擇建議：
+Choosing:
 
-- 「AI」這個詞對老闆有吸引力，標題裡留著
-- 主標放成果，副標放「誰來做、怎麼做」
-- SEO 描述、主標、副標的核心動詞要一致。不要一處寫「回答」、另一處寫「銷售」
+- The word 「AI」 attracts owners; keep it in the headline
+- Outcome in the headline; who does it and how in the subhead
+- The SEO description, headline, and subhead share the same core verb. Don't write 「回答」 in one and 「銷售」 in another
 
-## 3. 服務名稱改寫
+## 3. Service names
 
-服務名稱是導覽列和卡片標題，要短，也要看得懂。
+Service names become nav labels and card titles: short, and understandable.
 
 | 修改前 | 修改後（擇一） |
 |---|---|
@@ -67,11 +68,11 @@
 | 系統串接 | 讓你的工具互相同步 |
 | 報表儀表板 | 營運數字一目了然 |
 
-一個服務名稱選定後，**導覽列、首頁卡片、服務頁標題、SEO、頁面 title 全部用同一個**。
+Once a service name is chosen, **use the same one in the nav, home-page cards, service-page heading, SEO, and page title**.
 
-## 4. 功能清單改寫
+## 4. Feature lists
 
-工程師習慣列功能，老闆要的是「我會得到什麼」。
+Engineers list features; the owner wants to know what they get.
 
 > 修改前：
 > - API 串接
@@ -85,9 +86,9 @@
 > - 舊系統翻新，變快、變穩、之後好改
 > - 正式上線，24 小時開著，不怕電腦壞掉
 
-## 5. 自我介紹
+## 5. Self-introduction
 
-用「我」，有顧問感。順序是：**我是誰 → 我幫誰做什麼 → 為什麼可以信任我 → 你只要做什麼**。
+Use 「我」 — it reads like a personal consultant. Order: **who I am → who I help with what → why you can trust me → what you need to do**.
 
 > 修改前：
 > 8+ 年 Full Stack 開發經驗，專精 AI Agent、系統架構與 SaaS 產品開發，協助中小企業串接 AI 與資料，打造智慧系統。
@@ -97,7 +98,7 @@
 > 我有 8 年以上的經驗，從網站到後台都能一手包辦，所以不用你在好幾家廠商之間傳話。
 > 看不懂技術沒關係，你只要告訴我生意卡在哪裡。
 
-## 6. 聯絡頁與 CTA
+## 6. Contact page and CTAs
 
 | 修改前 | 修改後 |
 |---|---|
@@ -108,28 +109,28 @@
 | 預約技術諮詢 | 預約 30 分鐘免費聊聊 |
 | 填寫專案需求表單 | 簡單說說你的狀況（不用寫得很專業） |
 
-表單欄位也要改：「專案預算區間」→「大概想花多少」；「需求描述」→「你現在遇到什麼麻煩？」；「技術規格」→ 刪掉。
+Rewrite the form fields too: 「專案預算區間」→「大概想花多少」；「需求描述」→「你現在遇到什麼麻煩？」；「技術規格」→ 刪掉。
 
-## 7. SEO 描述
+## 7. SEO description
 
-meta description 會出現在 Google 搜尋結果，是很多老闆第一眼看到的文字。
+The meta description shows in Google results; for many owners it is the first text they see.
 
-- 長度約 70–80 個中文字
-- 第一句就講成果，跟首頁主標的核心動詞一致
-- 放老闆會搜的詞（「AI 客服」「預約系統」「LINE 自動回覆」），不是工程師會搜的詞（「AI Agent 開發」）
+- About 70–80 Chinese characters
+- Lead with the outcome, using the same core verb as the home-page headline
+- Use words owners search for (「AI 客服」「預約系統」「LINE 自動回覆」), not words engineers search for (「AI Agent 開發」)
 
 > 修改前：協助中小企業串接 AI 與資料，打造智慧系統，透過 AI Agent 打造解決方案。
 > 修改後：讓你的網站 24 小時幫你回答客人、篩選詢問、收預約。Ken 幫中小企業老闆把 AI 用進生意，看不懂技術也沒關係。
 
-## 8. 報價單與提案
+## 8. Quotes and proposals
 
-- 每一項工作的名稱用老闆語言，必要時括號附技術名稱給對方工程師看：「讓訂單自動同步到 Excel（Google Sheets API 串接）」
-- 一定要有**總價**，不要只有工時或單價
-- 寫清楚「包含」和「不包含」，這是老闆最在意的
-- 月費要說清楚付的是什麼：「主機費和 AI 使用費，大約每月 X 元，用量多會稍微增加」
-- 時程用日期或週數，不用 Sprint
+- Name each line item in the owner's words; if needed, add the technical name in brackets for their engineer: 「讓訂單自動同步到 Excel（Google Sheets API 串接）」
+- Always give a **total price**, not just hours or unit rates
+- Spell out what is included and what isn't (「包含」/「不包含」) — the owner cares about this most
+- Say what a monthly fee pays for: 「主機費和 AI 使用費，大約每月 X 元，用量多會稍微增加」
+- Give timelines as dates or weeks, never sprints
 
-## 9. 完整前後對照：首頁 Hero
+## 9. Full before/after: home-page hero
 
 > **修改前**
 > 主標：AI 產品開發 × 技術顧問
@@ -144,9 +145,9 @@ meta description 會出現在 Google 搜尋結果，是很多老闆第一眼看�
 > **理由**：主標從「我是做什麼的」改成「你會得到什麼」；副標保留原本好懂的句子並換成「我」的語氣；
 > 「銷售」改成「回答問題」，跟 SEO 描述統一；按鈕拿掉「技術」。
 
-## 10. 數字換算
+## 10. Converting numbers
 
-工程師的數字是給機器看的，老闆要的是**時間、金額、人數**。原則：換成老闆有感的單位，必要時括號附原數字給對方工程師看。
+Engineers' numbers are for machines; the owner wants **time, money, and people**. Convert to units the owner feels, adding the original figure in brackets for their engineer when needed.
 
 | 工程數字 | 換成 |
 |---|---|
@@ -162,43 +163,45 @@ meta description 會出現在 Google 搜尋結果，是很多老闆第一眼看�
 | 轉換率從 1% 到 2% | 每 100 位來看的客人，從 1 位下單變成 2 位，等於訂單翻倍 |
 | 處理時間從 120 分鐘到 10 分鐘 | 每天省下快 2 小時，一個月大約 40 小時 |
 
-換算時：
+When converting:
 
-- **算得出來才換**：手上沒有單價、客單價、訂單量時不要自己編，先問使用者（見 SKILL.md「缺資訊先問」）
-- 用「大約」「最多」誠實表達範圍，不要把估計寫成保證
-- 省下的時間可以再換成錢：「每月省 40 小時，等於少請半個兼職」，但前提是使用者同意這樣算
+- **Convert only what you can calculate.** Without unit prices, average order value, or order volume, don't make numbers up; ask the user first (see SKILL.md, *Ask when information is missing*)
+- Use 「大約」「最多」 to state ranges honestly; never present an estimate as a guarantee
+- Saved time can be converted into money (「每月省 40 小時，等於少請半個兼職」), but only if the user agrees to that calculation
 
-## 11. 工程師口語改白話（LINE、會議、進度回報）
+## 11. Engineer talk into plain words (LINE, meetings, progress updates)
 
-工程師跟客戶講話時，口頭禪和英文縮寫會不自覺冒出來（用語表第 11 類）。
-改寫時只換說法，**不加原句沒有的事實**。原句沒講的（有沒有訂單遺失、要不要加錢、幾點到幾點），用空格標出來，或問使用者。
+When engineers talk to clients, slang and English abbreviations slip out (glossary §11).
+Change only the wording and **add no facts the original didn't have**. Anything it didn't
+say (whether orders were lost, whether it costs extra, what time window) becomes a visible
+blank, or a question to the user.
 
-### 問題回報
+### Reporting a problem
 
 > 修改前：昨晚 DB connection pool 爆了導致 502，已經 rollback 並調高 max connections，root cause 還在查。
 > 修改後：昨晚網站有一段時間打不開，原因是同時進來的人太多，系統塞住了。我已經先退回上一個正常的版本，也把系統能同時處理的人數調高。真正的原因還在查。
 
-### 進度回報
+### Progress update
 
 > 修改前：這週完成會員模組 API 和前端串接，下週處理金流 webhook，目前 blocker 是綠界測試帳號還沒開。
 > 修改後：這週會員登入和註冊做好了。下週做線上刷卡，客人付款後系統會自動收到通知。目前卡在綠界的測試帳號還沒開通。
 
-### 延期
+### Delay
 
 > 修改前：因為第三方 API 有 breaking change，scope 要調整，ETA 延到下週五。
 > 修改後：物流公司改了他們的系統，我們原本接好的地方要跟著改，要做的內容也得調整，所以預計延到下週五完成。
 
-### 建議不做
+### Recommending against something
 
 > 修改前：這需求有點 overkill，trade-off 不划算，建議用 workaround。
 > 修改後：這個功能有點殺雞用牛刀，花的錢和換到的效果不成比例。我建議先用替代方法頂著。
 
-### 追加需求
+### Extra requests
 
 > 修改前：這個屬於 scope creep，要另外估。
 > 修改後：這是原本報價範圍外的新功能，要另外估價。
 
-### 請老闆配合
+### Asking the owner to do something
 
 > 修改前：請提供 GA4 property 權限和 GTM container 存取。
 > 修改後：麻煩你把我加進你的 Google 網站分析和追蹤設定的管理權限。

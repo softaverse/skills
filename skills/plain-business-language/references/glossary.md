@@ -1,23 +1,24 @@
-# 用語對照表
+# Glossary (用語對照表)
 
-每條三欄：**工程用語 → 老闆聽得懂的說法 → 什麼時候可以保留原詞**。
-「可保留」是空的，就代表寫給老闆看的文字裡一律換掉。
+Each row has three columns: **engineering term → wording the owner understands → when the
+original term may stay**. An empty last column means: always replace it in text meant for
+the owner.
 
-同一個詞常有好幾種說法，請依上下文挑一個，**挑定後全站統一**。
+A term often has several plain wordings. Pick one for the context, and **once picked, use it everywhere on the site**.
 
-## 目錄
+## Contents
 
-1. AI 相關
-2. 串接與自動化
-3. 開發流程與合作方式
-4. 系統與架構
-5. 網站與行銷
-6. 資料與報表
-7. 資安與穩定
-8. 商業模式與服務名稱
-9. 自我介紹與資歷
-10. 空泛詞黑名單
-11. 工程師口頭禪與英文縮寫（對話、LINE、會議常冒出來的）
+1. AI 相關 (AI)
+2. 串接與自動化 (integration and automation)
+3. 開發流程與合作方式 (development process and working together)
+4. 系統與架構 (systems and architecture)
+5. 網站與行銷 (websites and marketing)
+6. 資料與報表 (data and reports)
+7. 資安與穩定 (security and reliability)
+8. 商業模式與服務名稱 (business models and service names)
+9. 自我介紹與資歷 (self-introduction and credentials)
+10. 空泛詞黑名單 (empty-buzzword blacklist)
+11. 工程師口頭禪與英文縮寫 (engineer slang and English abbreviations that slip out in chats, LINE, and meetings)
 
 ---
 
@@ -259,7 +260,7 @@
 
 ## 10. 空泛詞黑名單
 
-這些詞老闆聽了沒感覺，因為每家廠商都在用。**全部換成「具體解決什麼事」**。
+These words mean nothing to the owner because every vendor uses them. **Replace every one with the concrete problem it solves.**
 
 | 空泛詞 | 為什麼不好 | 換成什麼 |
 |---|---|---|
@@ -283,7 +284,7 @@
 
 ## 11. 工程師口頭禪與英文縮寫
 
-這些詞很少寫進網站，但工程師跟客戶開會、回 LINE、報告進度時很常脫口而出。
+These rarely make it onto a website, but engineers say them all the time in client meetings, LINE replies, and progress updates.
 
 | 工程用語 | 老闆聽得懂的說法 | 可保留原詞的情況 |
 |---|---|---|

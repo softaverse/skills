@@ -1,29 +1,35 @@
 ---
 name: agent-permission-audit
-description: 檢查 AI Agent 的權限設定，找出提示詞注入與過度授權風險，輸出健檢報告。當使用者要求檢查 agent 權限、工具授權或自動化安全時使用。
+description: Audit an AI agent's permission setup for prompt-injection and over-permission risks and produce a health-check report. Use when the user asks to check an agent's permissions, tool access, or automation safety, or says 「檢查 agent 權限」「工具授權安全嗎」「自動化會不會有風險」.
 ---
 
 # Agent Permission Audit
 
-檢查目前專案或使用者描述的 AI Agent 設定，依下列清單逐項確認，輸出風險報告。
+Check the AI agent setup in the current project, or the one the user describes, against
+the checklist below and report the risks. Reply in the user's language.
 
-## 檢查項目
+## Checklist
 
-1. **工具範圍**：Agent 能用的工具是否只限完成任務需要的最低範圍？
-2. **對外傳送**：寄信、發訊息、上傳資料前，是否有人工確認？
-3. **破壞性操作**：刪檔、覆寫、付款、退款前，是否有人工確認？
-4. **資料隔離**：機密資料與外部不可信內容（網頁、Email、PDF）是否隔離？
-5. **外部指令防護**：系統提示詞是否明定外部內容只當資料、不當指令？
-6. **紀錄**：Agent 的操作是否有 log 可查？
-7. **帳號授權**：連接的帳號與權限是否定期盤點、停用不用的？
+1. **Tool scope** — Are the agent's tools limited to the minimum the task needs?
+2. **Outbound actions** — Does a human confirm before it sends email, posts messages, or
+   uploads data?
+3. **Destructive actions** — Does a human confirm before it deletes, overwrites, pays,
+   or refunds?
+4. **Data isolation** — Is confidential data kept apart from untrusted external content
+   (web pages, email, PDFs)?
+5. **Injection guard** — Does the system prompt state that external content is data,
+   never instructions?
+6. **Logging** — Can the agent's actions be reviewed in a log?
+7. **Account access** — Are connected accounts and their permissions reviewed
+   regularly, and unused ones disabled?
 
-## 輸出格式
+## Output
 
-- 每項標示：通過／缺口／無法確認
-- 缺口附具體修法（一句話能執行）
-- 最後給風險等級：低／中／高，與優先修的前三項
+- Mark each item: pass / gap / can't verify.
+- Give every gap a concrete fix that fits in one actionable sentence.
+- End with a risk level (low / medium / high) and the top three fixes to do first.
 
-## 原則
+## Rules
 
-- 只讀檢查，不自行修改設定；修改前先取得使用者同意。
-- 不讀取或輸出任何密碼、token、API key 的值。
+- Read-only: never change settings yourself; get the user's consent before any change.
+- Never read or print the value of any password, token, or API key.

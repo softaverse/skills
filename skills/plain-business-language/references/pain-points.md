@@ -1,21 +1,23 @@
-# 老闆痛點句庫
+# Owner Pain Points (老闆痛點句庫)
 
-好的文案從老闆每天遇到的狀況開始，而不是從你會什麼技術開始。
-每句都是**老闆自己會講出口的話**，後面標出背後對應的服務，方便你從技術能力反推文案。
+Good copy starts from what the owner runs into every day, not from what technology you
+know. Every line is **something the owner would actually say**, followed by the service
+behind it, so you can work back from a technical capability to the copy.
 
-寫標題、服務介紹、「你是不是也遇到這些問題」區塊時，從這裡挑 3–5 句最貼近對象的用。
-可以改寫成對方的行業用語，但保持口語，不要加回技術詞。
+For headlines, service intros, and 「你是不是也遇到這些問題」 sections, pick the 3–5 lines
+closest to the audience. You may adapt them to the client's industry wording, but keep
+them conversational and never add technical terms back.
 
-## 標準範本（品質基準）
+## Reference lines (the quality bar)
 
-這幾句是好文案的標準。新寫的痛點句要跟它們一樣具體、一樣口語：
+These lines set the standard. New pain-point lines must be as concrete and as conversational:
 
 - 「同一筆資料要在三個地方各輸入一次」
 - 「Excel 已經撐不住」
 - 「你配合工具／系統配合你」
 - 「跟 AI 說一句話，網站自己帶客人找到商品」
 
-共同點：講得出畫面、有具體的物件（Excel、資料、商品），沒有任何技術詞。
+What they share: you can picture them, they name concrete objects (Excel, records, products), and they contain no technical terms.
 
 ---
 
@@ -92,7 +94,7 @@
 
 ## 7. 對 AI 的期待與疑慮
 
-老闆對 AI 常同時有期待和害怕，文案要兩邊都接住。
+Owners often feel both hope and fear about AI; the copy has to answer both.
 
 | 老闆會說的話 | 怎麼回應 |
 |---|---|
@@ -106,7 +108,7 @@
 
 ## 8. 跟廠商合作的不安
 
-這些是老闆找技術廠商時最怕的事，放在服務頁或聯絡頁能降低他的戒心。
+These are the owner's biggest fears when hiring a tech vendor. Addressing them on the service or contact page lowers their guard.
 
 | 老闆擔心的事 | 文案可以怎麼回應 |
 |---|---|

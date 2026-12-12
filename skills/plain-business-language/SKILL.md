@@ -34,9 +34,9 @@ Before changing anything, sort each piece of content by reader:
 | Reader | Examples | What to do |
 |---|---|---|
 | 老闆 (non-technical buyer) | hero, service pages, pricing, contact page, nav labels, SEO description, proposals, quotes | Rewrite fully |
-| 開發者 | technical articles, open-source resources, docs, talks | Leave alone. Jargon here builds credibility with the people who refer clients |
+| 開發者 (developers) | technical articles, open-source resources, docs, talks | Leave alone. Jargon here builds credibility with the people who refer clients |
 | Mixed | about page, case studies | Lead with the owner's outcome; put tech stack in a secondary spot (a small 「使用技術」 line at the end) |
-| 已合作的客戶 | LINE replies, progress updates, meeting explanations | Replace the jargon and keep the message's facts as they are. See `patterns.md` §11 |
+| 已合作的客戶 (existing clients) | LINE replies, progress updates, meeting explanations | Replace the jargon and keep the message's facts as they are. See `patterns.md` §11 |
 
 If the user has already decided which pages are in scope, follow that and don't
 reopen it.
@@ -79,15 +79,15 @@ If the user wants a draft anyway, write it with visible placeholders (「X 萬�
 
 ## Step 4: Self-check
 
-Run every rewritten sentence through these. Any 「否」 means rewrite again.
+Run every rewritten sentence through these. Any "no" (「否」) means rewrite again.
 
-- **轉述測試**: could the owner repeat this to their spouse or a friend in their own words?
-- **電話測試**: would it make sense read aloud over the phone with no visuals?
-- **「所以呢？」測試**: if the owner asks 「所以呢？」 after the sentence, does the sentence already answer it?
-- **換人測試**: could any other agency write the exact same sentence? If yes, it is too generic. Add their specific situation.
-- **一致性**: is the same service called the same thing in every place, and is the pronoun consistent?
-- **沒有黑名單詞**: no word from the buzzword blacklist survived.
-- **沒有編造**: every number, price, and outcome came from the user or is a marked placeholder.
+- **轉述測試 (retell test)**: could the owner repeat this to their spouse or a friend in their own words?
+- **電話測試 (phone test)**: would it make sense read aloud over the phone with no visuals?
+- **「所以呢？」測試 (so-what test)**: if the owner asks 「所以呢？」 after the sentence, does the sentence already answer it?
+- **換人測試 (swap-the-vendor test)**: could any other agency write the exact same sentence? If yes, it is too generic. Add their specific situation.
+- **一致性 (consistency)**: is the same service called the same thing in every place, and is the pronoun consistent?
+- **沒有黑名單詞 (no blacklisted words)**: no word from the buzzword blacklist survived.
+- **沒有編造 (nothing invented)**: every number, price, and outcome came from the user or is a marked placeholder.
 
 ## Step 5: Show before touching files
 
