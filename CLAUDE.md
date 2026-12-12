@@ -5,20 +5,31 @@ Each skill lives in `skills/<name>/`; the frontmatter `name` must match the fold
 
 ## Adding or changing a skill
 
-Every skill needs a `skills/<name>/README.md` for humans (GitHub shows it when someone
-opens the folder). Copy an existing one as the template — `skills/code-reviewer/README.md`
-for a skill with no requirements, `skills/yt-download/README.md` for one that calls local
-tools — and keep the same sections, in English:
+Write `SKILL.md` and its references in English (they are for the agent). Tell the agent
+to reply in the user's language, and keep Chinese trigger phrases in the `description`
+next to English ones. Chinese that is the skill's output or data (glossaries, Chinese
+style names, board UI text) stays Chinese. Keep `description` under 1,024 characters.
 
-1. `# Title` + one paragraph on what it does, then `Part of [softaverse/skills](../../README.md).`
-2. **Install** — `npx skills add softaverse/skills --skill <name> -g -a claude-code`
+Every skill needs a `skills/<name>/README.md` for humans (GitHub shows it when someone
+opens the folder). It is Chinese first, English second: the full 繁體中文 version on top,
+then `---` and the full English version inside `<details><summary><strong>English</strong></summary>`
+with its headings one level down. Copy an existing one as the template —
+`skills/code-reviewer/README.md` for a skill with no requirements,
+`skills/yt-download/README.md` for one that calls local tools — and keep the same
+sections in both languages:
+
+1. `# Title` + one paragraph on what it does, then
+   `[softaverse/skills](../../README.md) 收錄的 skill 之一。English version below.`
+   (English: `Part of [softaverse/skills](../../README.md).`)
+2. **安裝 / Install** — `npx skills add softaverse/skills --skill <name> -g -a claude-code`
    (all projects) and without `-g` (current project), plus the collapsed manual install
    (`git clone` + `cp -R`).
-3. **Requirements** — every local tool, runtime, API key, or one-time setup step
-   (e.g. `npm install` in the skill folder) with its install command; or "None — this
-   skill is plain instructions; it runs anywhere your agent does."
-4. **Usage** — 2–3 example prompts, plus the `/<name>` direct call.
-5. **Update or remove** — `npx skills update <name>` / `npx skills remove <name>`.
+3. **需要的工具 / Requirements** — every local tool, runtime, API key, or one-time setup
+   step (e.g. `npm install` in the skill folder) with its install command; or 「不需要——這個
+   skill 只有指示文字，agent 能跑的地方就能用。」 / "None — this skill is plain
+   instructions; it runs anywhere your agent does."
+4. **使用方式 / Usage** — 2–3 example prompts, plus the `/<name>` direct call.
+5. **更新或移除 / Update or remove** — `npx skills update <name>` / `npx skills remove <name>`.
 
 Then, in the same change:
 

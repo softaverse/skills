@@ -128,8 +128,8 @@ npx skills remove yt-download
 
 ```
 skills/my-skill/
-  SKILL.md          # frontmatter（name + description）和指示內容
-  README.md         # 給人看的：安裝指令、需要的工具、使用範例
+  SKILL.md          # frontmatter（name + description）和指示內容，用英文寫
+  README.md         # 給人看的：安裝指令、需要的工具、使用範例；中文在前，英文版收在最後
   references/       # 選用，SKILL.md 指到時才載入
   scripts/          # 選用
 ```

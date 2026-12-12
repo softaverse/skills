@@ -135,8 +135,9 @@ Each skill is one directory under `skills/`:
 
 ```
 skills/my-skill/
-  SKILL.md          # frontmatter (name + description) and the instructions
-  README.md         # for humans: install command, requirements, example prompts
+  SKILL.md          # frontmatter (name + description) and the instructions, in English
+  README.md         # for humans: install command, requirements, example prompts;
+                    #   Chinese first, English version collapsed at the end
   references/       # optional, loaded only when SKILL.md routes to it
   scripts/          # optional
 ```
