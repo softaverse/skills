@@ -11,43 +11,83 @@ agent that reads `SKILL.md`.
 > [!NOTE]
 > This repository is under active development.
 
-## Updating Skills
-
-To update previously installed skills to the latest versions, run the following
-command.
-
-```bash
-npx skills update
-```
-
-This command gives you an option to also remove obsolete skills.
-
 ## Installation
 
+You need **Node.js 18+** for the installer. Install with the open
+[`skills` CLI](https://github.com/vercel-labs/skills), which copies the skills into your
+agent's skills folder:
+
 ```bash
+# Pick skills and agents interactively
 npx skills add softaverse/skills
-```
 
-From the `npx skills add` command, you can select the specific skills from this repo to
-install, and choose which agents to install them into.
-
-```bash
 # See what's in here without installing
 npx skills add softaverse/skills --list
-
-# Install one skill into Claude Code and Cursor
-npx skills add softaverse/skills --skill extract-design-system -a claude-code -a cursor
-
-# Install everything, everywhere
-npx skills add softaverse/skills --all
-
-# Update later
-npx skills update
 ```
 
-`skills` is the [open agent skills CLI](https://github.com/vercel-labs/skills) — it works
-with any repository, this one included. It needs Node.js 18 or newer; the skills
-themselves have no runtime.
+### Install one skill
+
+Every skill can be installed on its own. Use the folder name from the list below:
+
+```bash
+# For all your projects (user level), into Claude Code
+npx skills add softaverse/skills --skill yt-download -g -a claude-code
+
+# Several skills, into Claude Code and Cursor
+npx skills add softaverse/skills --skill optimize-images --skill disk-audit -g -a claude-code -a cursor
+```
+
+Each skill's folder has its own README with its install command, requirements, and
+example prompts.
+
+### Install everything
+
+```bash
+# Every skill, into Claude Code only
+npx skills add softaverse/skills --skill '*' -g -a claude-code
+
+# Every skill, into every supported agent
+npx skills add softaverse/skills --all
+```
+
+### Where skills go
+
+- With `-g`, skills are installed at user level (`~/.claude/skills/` for Claude Code) and
+  work in every project.
+- Without `-g`, they go into the current project (`.claude/skills/`), which you can commit
+  so your team gets them too.
+
+### Manual install (without npx)
+
+Skills are plain folders, so you can also copy them yourself:
+
+```bash
+git clone --depth 1 https://github.com/softaverse/skills.git /tmp/softaverse-skills
+cp -R /tmp/softaverse-skills/skills/yt-download ~/.claude/skills/
+```
+
+### Requirements
+
+Most skills are plain instructions and need nothing else. A few call local tools you
+install once — they are marked **needs:** in the list below, and each skill's README has
+the install commands.
+
+## Using the skills
+
+You don't need to call a skill by name: describe what you want ("my disk is full",
+"download this YouTube video") and the agent loads the matching skill. In Claude Code you
+can also call one directly, e.g. `/disk-audit`.
+
+## Updating and removing
+
+```bash
+# Update everything installed from this repo (offers to remove obsolete skills)
+npx skills update
+
+# Update or remove one skill
+npx skills update yt-download
+npx skills remove yt-download
+```
 
 ## Available Skills
 
@@ -59,35 +99,26 @@ themselves have no runtime.
   - [**Git Commit Optimizer**](./skills/git-commit-optimizer) — write conventional commits, split large diffs, and clean up commit history.
 - **Design and assets**
   - [**Extract Design System**](./skills/extract-design-system) — pull design tokens and reusable components out of a website URL or local HTML file.
-  - [**Web Design Vocabulary**](./skills/web-design-vocabulary) — discuss how a website should look in shared terms: turn vague feelings into 300 named styles, compare directions with a visual board, and keep a record of agreed decisions.
-  - [**Web Motion Vocabulary**](./skills/web-motion-vocabulary) — guide a web-animation beginner to the effects their site should have: 20 named effects (entrance, cursor, text, scroll storytelling, visual extras) with live demos on a scrollable comparison page, the tool behind each (Motion, GSAP, Lenis, Magic UI, React Bits, Three.js, Lottie), an animation budget, and an animation plan to hand off — plus a Chinese catalog of every official React Bits and Magic UI component.
-  - [**Web Media Vocabulary**](./skills/web-media-vocabulary) — choose a website's photos, hero background video, illustrations, and icon set from free, commercially usable stock (Pexels, Unsplash, Pixabay, Openverse, Iconify): 59 named media styles, a Chinese catalog of all 199 commercially usable Iconify icon sets, slot-by-slot search with license filtering, a comparison page cropped to each slot with a headline overlay, and downloads with a `CREDITS.md` license record.
-  - [**Video Motion Vocabulary**](./skills/video-motion-vocabulary) — discuss how a video scene should move in shared terms: 230+ named motion styles (text, captions, transitions, camera, feel, data, UI, backgrounds, layouts, style families), each linked to real hf-studio compositions to watch, plus a comparison board and a per-scene decision record.
-  - [**Optimize Images**](./skills/optimize-images) — convert and compress PNG/JPG to WebP and update source references.
+  - [**Web Design Vocabulary**](./skills/web-design-vocabulary) — discuss how a website should look in shared terms: turn vague feelings into 300 named styles, compare directions with a visual board, and keep a record of agreed decisions. **needs:** Python 3.
+  - [**Web Motion Vocabulary**](./skills/web-motion-vocabulary) — guide a web-animation beginner to the effects their site should have: 20 named effects (entrance, cursor, text, scroll storytelling, visual extras) with live demos on a scrollable comparison page, the tool behind each (Motion, GSAP, Lenis, Magic UI, React Bits, Three.js, Lottie), an animation budget, and an animation plan to hand off — plus a Chinese catalog of every official React Bits and Magic UI component. **needs:** Python 3.
+  - [**Web Media Vocabulary**](./skills/web-media-vocabulary) — choose a website's photos, hero background video, illustrations, and icon set from free, commercially usable stock (Pexels, Unsplash, Pixabay, Openverse, Iconify): 59 named media styles, a Chinese catalog of all 199 commercially usable Iconify icon sets, slot-by-slot search with license filtering, a comparison page cropped to each slot with a headline overlay, and downloads with a `CREDITS.md` license record. **needs:** Python 3; optional Pexels / Unsplash / Pixabay API keys.
+  - [**Optimize Images**](./skills/optimize-images) — convert and compress PNG/JPG to WebP and update source references. **needs:** `cwebp`.
 - **Documentation and notes**
   - [**Write README**](./skills/write-readme) — restructure a README into the 8-section entry-point layout and move deep docs into `docs/`.
   - [**Obsidian Formatter**](./skills/obsidian-formatter) — format Markdown so tables, code blocks, and headings render correctly in Obsidian.
   - [**Draw Mermaid Diagrams for Obsidian**](./skills/draw-mermaid-diagrams-for-obsidian) — create Mermaid diagrams tailored for Obsidian notes.
-  - [**Obsidian Excalidraw**](./skills/obsidian-excalidraw) — turn requirements, processes, and architectures into hand-drawn Excalidraw diagrams in Obsidian (`.excalidraw.md`): flowcharts, swimlanes, layered architecture, sequence, state, ER, trees, timelines, and tables with automatic layout, a real Excalidraw render to check the result, and safe edits that keep what the user drew by hand.
+  - [**Obsidian Excalidraw**](./skills/obsidian-excalidraw) — turn requirements, processes, and architectures into hand-drawn Excalidraw diagrams in Obsidian (`.excalidraw.md`): flowcharts, swimlanes, layered architecture, sequence, state, ER, trees, timelines, and tables with automatic layout, a real Excalidraw render to check the result, and safe edits that keep what the user drew by hand. **needs:** Node.js, Chrome, Obsidian + Excalidraw plugin.
 - **Writing and copy**
   - [**Plain Business Language**](./skills/plain-business-language) — rewrite engineering jargon into plain 繁體中文 that non-technical business owners understand: a ~200-term glossary (AI, integrations, dev process, systems, marketing, data, security, services, spoken engineer slang) plus a buzzword blacklist, an owner pain-point library mapped to services, rewrite patterns and headline formulas, metric-to-time/money conversion, before/after examples for engineer slang in client messages, and a before/after table before any file is changed.
 - **Planning and skill authoring**
   - [**Idea to Product**](./skills/idea-to-product) — turn product ideas into concise, actionable plans and implementation roadmaps.
   - [**Route Skill References**](./skills/route-skill-references) — refactor a bloated skill into a lean `SKILL.md` plus on-demand reference files.
 - **System maintenance**
-  - [**Disk Audit**](./skills/disk-audit) — scan a macOS disk for reclaimable space and report a tiered cleanup list with commands.
+  - [**Disk Audit**](./skills/disk-audit) — scan a macOS disk for reclaimable space and report a tiered cleanup list with commands. **needs:** macOS.
 - **Audio and video**
-  - [**Voice Polish**](./skills/voice-polish) — polish a voiceover or podcast recording with an ffmpeg vocal chain: even out tone and level differences between clips, audition presets at matched loudness, tweak, and master to a platform loudness target.
-  - [**YouTube Download**](./skills/yt-download) — download YouTube videos, Shorts, or playlists with yt-dlp (best-quality mp4, optional subtitles or audio only), retry automatically after login or outdated-yt-dlp failures, and extract settled keyframes plus a contact sheet for style analysis.
+  - [**Voice Polish**](./skills/voice-polish) — polish a voiceover or podcast recording with an ffmpeg vocal chain: even out tone and level differences between clips, audition presets at matched loudness, tweak, and master to a platform loudness target. **needs:** `ffmpeg`, Python 3, `uv`.
+  - [**YouTube Download**](./skills/yt-download) — download YouTube videos, Shorts, or playlists with yt-dlp (best-quality mp4, optional subtitles or audio only), retry automatically after login or outdated-yt-dlp failures, and extract settled keyframes plus a contact sheet for style analysis. **needs:** `yt-dlp`, `ffmpeg`, Python 3.
 <!-- END SKILLS -->
-
-## Using these skills locally
-
-This repository ignores `.claude/skills/`, so install into it like any other consumer:
-
-```bash
-npx skills add . -a claude-code
-```
 
 ## Support
 
@@ -101,6 +132,7 @@ Each skill is one directory under `skills/`:
 ```
 skills/my-skill/
   SKILL.md          # frontmatter (name + description) and the instructions
+  README.md         # for humans: install command, requirements, example prompts
   references/       # optional, loaded only when SKILL.md routes to it
   scripts/          # optional
 ```
@@ -117,6 +149,12 @@ npx skills add . --list
 ```
 
 A skill missing required frontmatter is reported as skipped rather than listed.
+
+To try your changes, install from your clone. This repository ignores `.claude/skills/`, so install into it like any other consumer:
+
+```bash
+npx skills add . -a claude-code
+```
 
 You can also help by [reporting bugs or inaccuracies](https://github.com/softaverse/skills/issues)
 in the skill Markdown files, or by filing a feature request for a new skill.
