@@ -23,11 +23,13 @@ tools — and keep the same sections, in English:
 Then, in the same change:
 
 - Add the skill to the list between `<!-- BEGIN SKILLS -->` and `<!-- END SKILLS -->` in
-  the root `README.md`, in a fitting category. If it needs local tools, end the line with
-  `**needs:** <tools>.`
+  both root READMEs, in the same category: `README.md` (繁體中文, the main one) and
+  `README.en.md` (English). If it needs local tools, end the line with
+  `**需要：** <tools>。` in `README.md` and `**needs:** <tools>.` in `README.en.md`.
+- Any other change to the root README goes into both language versions.
 - Run `npx skills add . --list` and confirm the skill shows up.
 
-When a skill is removed, delete its folder, remove it from the root README list, and drop
+When a skill is removed, delete its folder, remove it from both root README lists, and drop
 references to it from other skills' descriptions.
 
 Don't publish skills that depend on private servers, private projects, or a personal
