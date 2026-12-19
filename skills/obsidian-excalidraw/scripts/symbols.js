@@ -5,10 +5,10 @@ const ST = require('./styles.json');
 const { measure, wrap, Scene } = require('./lib');
 
 const DEPTH = 12, TAB = 16; // 3D edge of a deployment node, tab of a package
-const ICON = { datastore: 'cylinder', queue: 'queue', actor: 'figure', cloud: 'cloud', component: 'component', artifact: 'artifact', device: 'cube', package: 'folder', store: 'store', ref: 'ref', interface: 'ball', port: 'port', person: 'person' };
+const ICON = { datastore: 'cylinder', queue: 'queue', actor: 'figure', cloud: 'cloud', component: 'component', artifact: 'artifact', device: 'cube', package: 'folder', store: 'store', ref: 'ref', interface: 'ball', port: 'port', person: 'person', event: 'event', eventmid: 'event', eventend: 'event', gateway: 'gateway', task: 'task' };
 const symbolOf = (n) => (n.fields || n.attrs ? null : ICON[n.style]);
 // extra room each symbol needs around its text: [width, height]
-const EXTRA = { cylinder: [0, 22], queue: [44, 0], cloud: [56, 36], component: [40, 14], artifact: [40, 6], cube: [DEPTH, DEPTH], folder: [0, TAB], store: [24, 0], ref: [20, 34], person: [0, 34] };
+const EXTRA = { cylinder: [0, 22], queue: [44, 0], cloud: [56, 36], component: [40, 14], artifact: [40, 6], cube: [DEPTH, DEPTH], folder: [0, TAB], store: [24, 0], ref: [20, 34], person: [0, 34], task: [10, 8] };
 
 // title + small lines (C4 boxes: name, [type: technology], description)
 const richText = (n) => [{ t: n.text, fs: 20 }, ...n.rich];
@@ -16,6 +16,7 @@ function symbolSize(n) {
   const k = symbolOf(n);
   if (k === 'ball') { n.text = wrap(n.text, 13); return { w: 26, h: 26 }; }
   if (k === 'port') return { w: 16, h: 16 };
+  if (k === 'event' || k === 'gateway') { n.text = wrap(n.text, 7); const d = k === 'event' ? 42 : 56; return { w: d, h: d }; }
   if (k === 'figure') { n.text = wrap(n.text, 10); const z = measure(n.text, 18); return { w: Math.max(z.w, 44), h: 66 + z.h }; }
   let s;
   if (n.rich) {
@@ -79,6 +80,18 @@ function drawSymbol(S, n, x, y, frameId) {
     const b = box(x, y, w, h, { square: true });
     S.text(n.text, n.lab.x + x - n.x, n.lab.y + y - n.y, { fontSize: 14, frameId });
     return group(S, at, b);
+  } else if (k === 'event' || k === 'gateway') {
+    const b = box(x, y, w, h, { shape: st.shape }), cx = x + w / 2, cy = y + h / 2;
+    if (n.style === 'eventmid') box(x + 5, y + 5, w - 10, h - 10, { shape: 'ellipse', bg: 'transparent', strokeWidth: 1 });
+    drawMark(S, n.mark, cx, cy, { color: st.stroke, frameId });
+    if (n.text && n.lab) S.text(n.text, n.lab.x + x - n.x, n.lab.y + y - n.y, { fontSize: 16, align: 'center', frameId });
+    return group(S, at, b);
+  } else if (k === 'task') {
+    const b = box(x, y, w, h);
+    if (n.mark === 'sub') { box(x + w / 2 - 8, y + h - 18, 16, 16, { square: true, strokeWidth: 1 }); S.line([[x + w / 2 - 5, y + h - 10], [x + w / 2 + 5, y + h - 10]], c); S.line([[x + w / 2, y + h - 15], [x + w / 2, y + h - 5]], c); }
+    else if (TASK[n.mark]) S.text(TASK[n.mark], x + 6, y + 4, { fontSize: 14, frameId });
+    S.box(n.text, x, y + (n.mark === 'sub' ? 0 : 6), w, h - (n.mark === 'sub' ? 14 : 6), { stroke: 'transparent', fontSize: 20, align: 'center', frameId });
+    return group(S, at, b);
   } else if (k === 'figure') {
     const cx = x + w / 2, black = { color: st.stroke, frameId };
     box(cx - 10, y, 20, 20, { shape: 'ellipse' });
@@ -95,6 +108,18 @@ function drawSymbol(S, n, x, y, frameId) {
   }
   // text in its own box; arrows hold on to the same box
   return group(S, at, S.box(n.text, ...inner, { stroke: 'transparent', square: true, fontSize: 20, align: 'center', frameId }));
+}
+// signs inside BPMN events and gateways
+const TASK = { user: '👤', manual: '✋', service: '⚙️', script: '📜', send: '📤', receive: '📥' };
+function drawMark(S, mark, cx, cy, c) {
+  const L = (...p) => S.line(p.map(([a, b]) => [cx + a, cy + b]), c);
+  if (mark === 'xor') { L([-8, -8], [8, 8]); L([-8, 8], [8, -8]); }
+  else if (mark === 'and') { L([-11, 0], [11, 0]); L([0, -11], [0, 11]); }
+  else if (mark === 'or') S.box(null, cx - 10, cy - 10, 20, 20, { stroke: c.color, shape: 'ellipse', frameId: c.frameId });
+  else if (mark === 'timer') { S.box(null, cx - 10, cy - 10, 20, 20, { stroke: c.color, bg: '#ffffff', shape: 'ellipse', strokeWidth: 1, frameId: c.frameId }); L([0, -7], [0, 0], [5, 3]); }
+  else if (mark === 'message') { S.box(null, cx - 10, cy - 7, 20, 14, { stroke: c.color, bg: '#ffffff', square: true, strokeWidth: 1, frameId: c.frameId }); L([-10, -7], [0, 1], [10, -7]); }
+  else if (mark === 'error') L([-8, 8], [-3, -6], [3, 4], [8, -8]);
+  else if (mark === 'stop') S.box(null, cx - 10, cy - 10, 20, 20, { stroke: c.color, bg: c.color, shape: 'ellipse', frameId: c.frameId });
 }
 function group(S, at, main) {
   for (const e of S.els.slice(at)) e.groupIds = ['sym-' + main.id];
@@ -116,6 +141,14 @@ function drawGroup(S, g, x, X, Y, frameId) {
   const at = S.els.length, { w, h } = x, look = x.look;
   const label = (t, dx, dy, color = '#495057', fontSize = 18) => t && S.text(t, X + dx, Y + dy, { fontSize, color, frameId });
   let b;
+  if (look === 'lane' || look === 'pool') {
+    const pool = look === 'pool', odd = g.groups.filter((y) => y.look === 'lane').indexOf(x) % 2, z = measure(x.label, 18), hw = x.closed ? w : x.headW;
+    b = S.box(null, X, Y, w, h, { stroke: pool ? '#495057' : '#adb5bd', bg: pool ? '#ffffff' : odd ? '#ffffff' : '#f8f9fa', square: true, frameId });
+    if (!x.closed) S.box(null, X, Y, hw, h, { stroke: pool ? '#495057' : '#adb5bd', bg: pool ? '#dee2e6' : '#e9ecef', square: true, frameId });
+    for (const e of S.els.slice(at)) e.roughness = 0; // long hand-drawn borders bend into the lanes
+    S.text(x.label, X + (hw - z.w) / 2, Y + (h - z.h) / 2, { fontSize: 18, align: 'center', frameId });
+    return group(S, at, b);
+  }
   if (look === 'cube') { b = cube(S, X, Y, w, h, { stroke: '#495057', bg: '#f8f9fa' }, frameId); label(x.label, 12 + (x.lx || 0), DEPTH + 8); }
   else if (look === 'folder') {
     const tw = Math.max(measure(x.label, 18).w + 24, 70), o = { stroke: '#5f3dc4', square: true, frameId };

@@ -32,7 +32,7 @@ function activity(g) {
   // every activity begins and ends somewhere, said or not
   const add = (style, size, group) => { const n = { id: 'x' + g.nodes.length, text: '', style, size, group }; g.nodes.push(n); return n; };
   const body = [...g.nodes];
-  if (!body.some((n) => n.style === 'initial')) { const first = body.filter((n) => !ins(g, n).length && n.style !== 'note'); if (first.length) { const s = add('initial', 24, first[0].group); first.forEach((n) => g.edges.push({ from: s.id, to: n.id })); } }
+  if (!body.some((n) => n.style === 'initial')) { let first = body.filter((n) => !ins(g, n).length && n.style !== 'note'); if (!first.length && g.edges.length) first = body.filter((n) => n.id === g.edges[0].from); if (first.length) { const s = add('initial', 24, first[0].group); first.forEach((n) => g.edges.push({ from: s.id, to: n.id })); } }
   const last = body.filter((n) => !outs(g, n).length && !/^(final|note)$/.test(n.style));
   if (last.length) { const f = body.find((n) => n.style === 'final') || add('final', 30, last[0].group); last.forEach((n) => g.edges.push({ from: n.id, to: f.id })); }
   for (const e of g.edges) if (e.label && /^(decision|choice)$/.test((g.nodes.find((n) => n.id === e.from) || {}).style) && !/^\[/.test(e.label)) e.label = `[${e.label}]`;
@@ -175,6 +175,7 @@ const TYPED = {
     g.notes.push('紅色虛線框：信任邊界', '紅色箭頭：跨過邊界，要驗證身分和檢查輸入');
   } },
 };
+Object.assign(TYPED, require('./lanes').LANE_TYPED);
 
 function parseTyped(src, head) {
   const t = TYPED[head], threats = [], body = [];

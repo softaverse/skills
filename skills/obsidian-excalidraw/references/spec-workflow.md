@@ -1,6 +1,6 @@
 # Spec workflow (JSON spec → candidate → preview → commit)
 
-Use this when the short syntax in SKILL.md cannot express the drawing: swimlanes, layers, sequence diagrams,
+Use this when the short syntax in SKILL.md cannot express the drawing: layers, sequence diagrams,
 timelines, value tables, notes, or restyling / moving / deleting existing content.
 
 Turn what the user describes into a clear diagram in an Obsidian Excalidraw file. You decide **what** to

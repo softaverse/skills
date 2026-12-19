@@ -1,6 +1,6 @@
 # Obsidian Excalidraw
 
-把需求、流程、架構、資料模型和計畫畫成 Obsidian 裡的手繪風 Excalidraw 圖（`.excalidraw.md`）——流程圖、泳道圖、分層架構、14 種 UML 圖裡的 13 種、C4、資料流圖、威脅模型、ER 圖、權限矩陣、決策表、使用者旅程圖、樹狀圖、時間軸、表格——自動排版，用真的 Excalidraw 算圖檢查結果，修改時保留你手畫的部分。
+把需求、流程、架構、資料模型和計畫畫成 Obsidian 裡的手繪風 Excalidraw 圖（`.excalidraw.md`）——流程圖、泳道圖、分層架構、14 種 UML 圖、BPMN、C4、資料流圖、威脅模型、ER 圖、權限矩陣、決策表、使用者旅程圖、心智圖、測試金字塔、線框圖、故事板、時間軸、表格——自動排版，用真的 Excalidraw 算圖檢查結果，修改時保留你手畫的部分。
 
 [softaverse/skills](../../README.md) 收錄的 skill 之一。English version below.
 
@@ -92,12 +92,17 @@ npx playwright install chromium
 | 「畫使用案例圖／活動圖／元件圖／部署圖／套件圖／複合結構圖／通訊圖／互動概觀圖，…」 | 用各自的 UML 符號直接畫，通常 3–5 秒。活動圖和互動概觀圖有判斷時會先問 |
 | 「畫 C4 圖／資料流圖／威脅模型／信任邊界圖，…」 | 直接畫。自動編號，並列出沒寫的資料、協定、驗證方式和對策 |
 | 「畫權限矩陣／決策表／測試覆蓋圖／使用者旅程圖，…」 | 直接畫成上色的表格，並列出缺口（例如決策表沒有規則處理的組合） |
+| 「畫泳道圖／BPMN，…」 | 每個角色或組織一條道，跨道交接用不同顏色。有判斷時主 AI 先問，加上「直接畫」就跳過 |
+| 「畫心智圖／測試金字塔，…」 | 直接畫。測試金字塔會算比例，並提醒倒三角和缺少的層 |
+| 「畫 timing diagram／定時圖，…」 | UML 時序圖，時間軸照比例，超過限制會標紅。「時序圖」會畫成循序圖 |
+| 「畫線框圖／故事板，…」 | 直接畫。適合討論版面和順序，不是設計稿；人物是火柴人 |
+| 「幫我畫客人訂便當，店家做好後外送」（沒說圖種） | 主 AI 先問你要畫哪一種，並建議幾種適合的；加上「直接畫」就畫流程圖 |
 | 「剛才那張圖，結帳付款改成線上付款」 | 修改圖上的文字 |
 
 同一個對話裡，第一次要提到圖檔路徑，之後會沿用同一張。新內容加在現有內容下方，每次寫入前都會備份。
 
 - 沒提到畫圖的訊息直接放行，多花約 0.04 秒。提到畫圖但不是要畫的訊息，會多等幾秒再交給主 AI。
-- 需要看前面對話、泳道圖和心智圖等其他圖種，或小模型畫不完整時，會自動交給主 AI。
+- 需要看前面對話、甘特圖和時間軸等其他圖種，或小模型畫不完整時，會自動交給主 AI。
 - 畫完會列出它理解的內容，請看一下有沒有漏掉步驟。下一則訊息會讓主 AI 知道剛畫了什麼。
 - 第一次畫圖時會啟動一個只在本機執行的常駐程式，閒置 30 分鐘自動關閉。
 - ER 圖的鴉爪符號不區分「剛好一個」和「零或一個」，請看線上的 `1` 和 `0..1`。
@@ -115,7 +120,7 @@ npx skills remove obsidian-excalidraw
 <details>
 <summary><strong>English</strong></summary>
 
-Turns requirements, processes, architectures, data models, and plans into hand-drawn Excalidraw diagrams inside Obsidian (`.excalidraw.md`) — flowcharts, swimlanes, layered architecture, 13 of the 14 UML types, C4, data flow, threat models, ER, authorization matrices, decision tables, user journeys, trees, timelines, tables — with automatic layout, a real Excalidraw render to check the result, and safe edits that keep whatever you drew by hand.
+Turns requirements, processes, architectures, data models, and plans into hand-drawn Excalidraw diagrams inside Obsidian (`.excalidraw.md`) — flowcharts, swimlanes, layered architecture, all 14 UML types, BPMN, C4, data flow, threat models, ER, authorization matrices, decision tables, user journeys, mind maps, test pyramids, wireframes, storyboards, timelines, tables — with automatic layout, a real Excalidraw render to check the result, and safe edits that keep whatever you drew by hand.
 
 Part of [softaverse/skills](../../README.md).
 
@@ -207,12 +212,17 @@ Add this under `hooks` in `~/.claude/settings.json` (if you already have `UserPr
 | 「畫使用案例圖／活動圖／元件圖／部署圖／套件圖／複合結構圖／通訊圖／互動概觀圖，…」 (use case / activity / component / deployment / package / composite structure / communication / interaction overview) | Drawn right away with their own UML symbols, usually 3–5 s. Activity and interaction overview diagrams with decisions ask first |
 | 「畫 C4 圖／資料流圖／威脅模型／信任邊界圖，…」 (C4 / data flow / threat model / trust boundary) | Drawn right away, numbered, with a list of missing data names, protocols, authentication and mitigations |
 | 「畫權限矩陣／決策表／測試覆蓋圖／使用者旅程圖，…」 (authorization matrix / decision table / test coverage / user journey) | Drawn right away as a coloured table, with the gaps listed (such as combinations no decision rule covers) |
+| 「畫泳道圖／BPMN，…」 (swimlane / BPMN) | One lane per role or organisation, hand-offs in another colour. With decisions the main model asks first; 「直接畫」 skips that |
+| 「畫心智圖／測試金字塔，…」 (mind map / test pyramid) | Drawn right away. The pyramid gets its shares, and a warning when it is upside down or a layer is missing |
+| 「畫 timing diagram／定時圖，…」 (UML timing diagram) | Time axis to scale, exceeded limits in red. 「時序圖」 gives a sequence diagram |
+| 「畫線框圖／故事板，…」 (wireframe / storyboard) | Drawn right away. Meant for discussing layout and order, not as a finished design; people are stick figures |
+| 「幫我畫客人訂便當，店家做好後外送」 (no type named) | The main model asks which kind you want and suggests a few; with 「直接畫」 you get a flowchart |
 | 「剛才那張圖，結帳付款改成線上付款」 (rename a label) | Changes the text in the drawing |
 
 Mention the drawing's path once per conversation; later requests reuse it. New content goes below what is already there, and every write makes a backup first.
 
 - The trigger words are Chinese (畫, 架構圖, …) or an `.excalidraw.md` path. Other messages pass straight through and cost about 0.04 s. Messages that mention drawing without asking for one wait a few seconds before they reach the main model.
-- Requests that need earlier conversation, other types such as swimlanes and mind maps, and anything the small model cannot complete go to the main model automatically.
+- Requests that need earlier conversation, other types such as Gantt charts and timelines, and anything the small model cannot complete go to the main model automatically.
 - The result lists how the request was understood; check that no step is missing. The main model learns what was drawn with your next message.
 - The first drawing starts a local background process that exits after 30 idle minutes.
 - Crow's feet in ER diagrams do not distinguish “exactly one” from “zero or one”; read the `1` and `0..1` on the line.

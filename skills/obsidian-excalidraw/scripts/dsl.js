@@ -6,7 +6,7 @@ const ST = require('./styles.json');
 const ALIAS = { db: 'datastore', ext: 'external', ok: 'success', warn: 'warning', database: 'datastore', storage: 'datastore', cache: 'datastore', bucket: 'datastore', user: 'actor', person: 'actor', client: 'ui', frontend: 'ui', app: 'ui', api: 'service', server: 'service', broker: 'queue', topic: 'queue', error: 'warning' };
 const DIR = { LR: 'LR', RL: 'LR', TB: 'TB', TD: 'TB', BT: 'TB' };
 const ARROW = /\s*(?:-->|->|→|＞|>)(?!\s*=)\s*/; // not >=
-const HEAD = /^(LR|TB|AUTO|graph|flowchart|er|erDiagram|sequenceDiagram|classDiagram(?:-v2)?|objectDiagram|profileDiagram|stateDiagram(?:-v2)?|(?:usecase|activity|component|deployment|package|composite|communication|overview|c4|dfd|threat|trust)Diagram|accessMatrix|decisionTable|coverageMap|journeyMap)(?=\s|$)/;
+const HEAD = /^(LR|TB|AUTO|graph|flowchart|er|erDiagram|sequenceDiagram|classDiagram(?:-v2)?|objectDiagram|profileDiagram|stateDiagram(?:-v2)?|(?:usecase|activity|component|deployment|package|composite|communication|overview|c4|dfd|threat|trust|swimlane|bpmn|timing)Diagram|accessMatrix|decisionTable|coverageMap|journeyMap|mindMap|testPyramid|wireFrame|storyBoard|mindmap$)(?=\s|$)/;
 
 // Look inferred from the words when no :style is given
 const STORE = /資料庫|PostgreSQL|MySQL|MariaDB|MongoDB|DynamoDB/i, CACHE = /Redis|快取|Memcached/i;
@@ -85,7 +85,11 @@ function parseNative(src, t0) {
   const stack = [];
   const ref = (raw) => {
     const m = raw.trim().match(/^(.+):([a-z]+)$/);
-    return node(m ? m[1] : raw, { style: m && ((t0 && t0.alias[m[2]]) || m[2]), group: stack[stack.length - 1] });
+    const as = m && t0 && t0.alias[m[2]]; // { style, mark } for types with many small symbols
+    const n = node(m ? m[1] : raw, { style: m && ((as && as.style) || as || m[2]), group: stack[stack.length - 1] });
+    if (as && as.mark) n.mark = as.mark;
+    if (m && !n.saidIn) n.saidIn = stack[stack.length - 1]; // for lanes: where it was described
+    return n;
   };
   // `A > { B, C } > D`: braces without a name next to an arrow are just a list
   src = src.replace(/~>\s*\|([^|\n]*)\|/g, '>|\u0003$1|').replace(/~>/g, '>|\u0003|'); // dashed arrow
@@ -113,10 +117,13 @@ function parseNative(src, t0) {
     const tail = parts.length > 1 && !parts[parts.length - 1].startsWith('|') && parts[parts.length - 1].match(/^(.*\S):\s+(.+)$/);
     if (tail && nodes.has(tail[1])) parts[parts.length - 1] = `|${tail[2]}|${tail[1]}`;
     let prev = null;
+    const here = stack[stack.length - 1];
     for (const p of parts) {
       const m = p.match(/^\|([^|]*)\|\s*([\s\S]*)$/);
       const ns = (m ? m[2] : p).split(/,(?![^「（(]*[」）)])/).map(ref); // a full-width ， or a comma in brackets is part of the name
       if (prev) for (const a of prev) for (const b of ns) g.edges.push({ from: a.id, to: b.id, label: (m && m[1].replace(/[\u0003-\u0005]/g, '').trim()) || undefined, dashed: !!m && m[1].startsWith('\u0003'), ...(m && /^[\u0004\u0005]/.test(m[1]) ? { rel: m[1][0] === '\u0004' ? 'inherit' : 'provide' } : {}) });
+      if (prev) for (const a of prev) a.goesIn = a.goesIn || here;
+      if (parts.length === 1) for (const a of ns) a.saidIn = a.saidIn || here;
       prev = ns;
     }
   }
@@ -216,6 +223,8 @@ function parse(src) {
   if (title) g.title = title.trim();
   return g;
 }
+// types that lay out and draw themselves: { parse } → graph with its own { layout, build }
+const PAGES = { mindMap: './mindmap', mindmap: './mindmap', timingDiagram: './timing', testPyramid: './pyramid', wireFrame: './wireframe', storyBoard: './storyboard' };
 function parseBody(src) {
   const first = (lines(src)[0] || '').match(HEAD);
   if (first && /^(graph|flowchart)$/.test(first[1])) return parseMermaidFlow(src);
@@ -224,6 +233,7 @@ function parseBody(src) {
   if (first && /^state/.test(first[1])) return require('./uml').parseState(src);
   if (first && require('./graphs').TYPED[first[1]]) return require('./graphs').parseTyped(src, first[1]);
   if (first && /^(accessMatrix|decisionTable|coverageMap|journeyMap)$/.test(first[1])) return require('./matrix').parseMatrix(src, first[1]);
+  if (first && PAGES[first[1]]) return require(PAGES[first[1]]).parse(src, first[1]);
   if (first && /Diagram/.test(first[1])) return require('./uml').parseClass(src);
   return parseNative(src);
 }

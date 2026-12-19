@@ -216,6 +216,7 @@ function placeCards(g, e) {
 function check(g) {
   if (g.kind === 'sequence') return SEQ.checkSequence(g);
   if (isMatrix(g)) return {};
+  if (g.check) return g.check();
   const r = { overlap: 0, through: 0, cross: 0, label: 0, detached: 0 };
   const N = g.nodes, by = Object.fromEntries([...N, ...g.groups].map((n) => [n.id, n]));
   N.forEach((a, i) => N.slice(i + 1).forEach((b) => { if (intersects(a, b)) r.overlap++; }));
@@ -238,10 +239,11 @@ const warnings = (c) => Object.entries(WARN).filter(([k]) => c[k]).map(([k, t]) 
 const HEADS = { one: 'crowfoot_one', zero_one: 'crowfoot_one', many: 'crowfoot_one_or_many', zero_many: 'crowfoot_many' };
 
 function build(S, g, ox, oy) {
-  const orthogonal = g.engine === 'elk';
+  const orthogonal = g.engine !== 'dagre';
   const fid = S.frame(g.title || '圖', ox, oy, 10, 10).id, els = {};
   if (g.kind === 'sequence') { const z = SEQ.buildSequence(S, g, ox, oy, fid); footer(S, g, fid, ox + z.left, oy + z.bottom + 40); return; }
   if (isMatrix(g)) { const z = drawTable(S, g.rows, g.em, ox, oy, fid); footer(S, g, fid, ox, oy + z.H + 40); return; }
+  if (g.build) { const z = g.build(S, ox, oy, fid); footer(S, g, fid, ox + (z.left || 0), oy + z.bottom + 40); return; }
   for (const x of g.groups) {
     els[x.id] = drawGroup(S, g, x, ox + x.x, oy + x.y, fid);
   }
@@ -347,6 +349,7 @@ const open = (file) => {
   return L.create(file);
 };
 
+const LANES = /^(swimlane|bpmn)$/;
 const CARD_TEXT = { one: '1', zero_one: '0..1', many: '1..N', zero_many: 'N' };
 async function layoutGraph(g) {
   await arrange(g);
@@ -361,22 +364,23 @@ async function arrange(g) {
   if (g.tables) for (const e of g.edges) e.label = [e.label, `${CARD_TEXT[e.fromCard]} : ${CARD_TEXT[e.toCard]}`].filter(Boolean).join('\n');
   if (g.kind === 'sequence') return SEQ.layoutSequence(g);
   if (isMatrix(g)) return g;
+  if (g.layout) { g.layout(); return g; }
   if (g.cards || !/^(flow|er|state)$/.test(g.kind)) for (const e of g.edges) if (e.label && !e.msgs) e.label = wrap(e.label, 12);
   for (const n of g.nodes) Object.assign(n, { lr: g.dir === 'LR' }, sizeOf(n));
   // dagre is quicker to load; nested groups and tables need ELK (hierarchy, right-angle routing)
   g.engine = g.engine || (g.groups.length || g.tables || g.cards || g.kind !== 'flow' ? 'elk' : 'dagre');
-  if (g.engine === 'elk') await layoutElk(g); else layoutDagre(g);
+  if (LANES.test(g.kind)) { g.engine = 'lanes'; require('./lanes').layoutLanes(g, backEdges(g)); } else if (g.engine === 'elk') await layoutElk(g); else layoutDagre(g);
   const by = Object.fromEntries([...g.nodes, ...g.groups].map((n) => [n.id, n]));
   for (const n of g.nodes) { // names next to the shape instead of inside it
     if (n.style === 'interface') { const z = measure(n.text, 16); n.lab = { x: n.x + n.w / 2 - z.w / 2, y: n.y + n.h + 6, ...z }; }
     if (n.style === 'port') { const z = measure(n.text, 14), left = n.x + 8 < by[n.group].x + by[n.group].w / 2; n.lab = { x: left ? n.x + 22 : n.x - 6 - z.w, y: n.y - 14, ...z }; }
   }
   for (const e of g.edges) {
-    const p = e.pts, k = p.length - 1, a = snap(by[e.from], p[0], p[1], g.engine === 'elk'), b = snap(by[e.to], p[k], p[k - 1], g.engine === 'elk');
+    const p = e.pts, k = p.length - 1, ortho = g.engine !== 'dagre', a = snap(by[e.from], p[0], p[1], ortho), b = snap(by[e.to], p[k], p[k - 1], ortho);
     p[0] = a; p[k] = b;
   }
-  for (const x of g.groups) titleSpot(g, x);
-  if (g.engine === 'elk') for (const e of g.edges) if (e.label && !e.beside) placeLabel(g, e);
+  if (g.engine === 'elk') for (const x of g.groups) titleSpot(g, x);
+  if (g.engine !== 'dagre') for (const e of g.edges) if (e.label && !e.beside) placeLabel(g, e);
   require('./graphs').pointMessages(g);
   for (const e of g.edges) placeCards(g, e);
   return g;
@@ -392,7 +396,7 @@ async function draw(file, source) {
   ensureTextSection(doc);
   const backup = commit(doc, file);
   checks.overflow = S.warnings.length;
-  return { nodes: isMatrix(g) ? g.size[0] : g.nodes.filter((n) => n.text).length + (g.kind === 'deployment' || g.kind === 'package' ? g.groups.length : 0), edges: isMatrix(g) ? g.size[1] : g.edges.length, title: g.title, unit: g.unit, checks, warnings: warnings(checks), backup };
+  return { nodes: g.size ? g.size[0] : g.nodes.filter((n) => n.text).length + (g.kind === 'deployment' || g.kind === 'package' ? g.groups.length : 0), edges: g.size ? g.size[1] : g.edges.length, title: g.title, unit: g.unit, checks, warnings: warnings(checks), backup };
 }
 
 // labels may have been wrapped when drawn

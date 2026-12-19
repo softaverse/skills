@@ -12,7 +12,7 @@ const { load } = require('./lib');
 const { draw, edit, flat, backEdges } = require('./draw');
 const { parse, isDsl } = require('./dsl');
 const { importFile, canImport } = require('./importers');
-const { kindOf, ownTitle, TYPES } = require('./prompts');
+const { kindOf, named, ownTitle, NAMES, TYPES } = require('./prompts');
 
 const IDLE_MS = 30 * 60e3, AI_MS = 25e3;
 fs.mkdirSync(DIR, { recursive: true, mode: 0o700 });
@@ -30,6 +30,10 @@ const oneLineAsks = (a) => a.replace(/^ASK[:：]?[ \t]*((?:\n+[ \t]*[-•*\d][^\
 // Remarks after the drawing are not part of it: questions become ASK lines, the rest goes.
 function noProse(a) {
   const parts = oneLineAsks(a).split(/\n\s*\n/);
+  // it sometimes corrects itself and writes the drawing again: the last one counts
+  const again = a.match(/^(?:\w+(?:Diagram|Matrix|Table|Map|Pyramid|Frame|Board)(?:-v2)?|AUTO)\b/), at = again ? a.lastIndexOf('\n' + again[0]) : -1;
+  if (at > 0) return noProse(a.slice(at + 1));
+  if (/^mindMap/.test(a)) return parts.filter((p, i) => !i || /\n/.test(p.trim()) || /^(ASK|#)/.test(p) || !/[。，？?；]/.test(p)).join('\n'); // an outline may have blank lines and commas
   return [parts[0], ...parts.slice(1).flatMap((p) => (/[>{}|=]|^(ASK|EDIT|#)/m.test(p) || !/[。，？?；]/.test(p) ? [p] : /[？?]\s*$/.test(p) ? ['ASK ' + p.trim().replace(/\n/g, ' ')] : []))].join('\n');
 }
 
@@ -53,14 +57,15 @@ function model(text, system) {
 
 // Structural sanity of model output: garbage and dropped branches show up as orphans or one-way decisions.
 const edits = (a) => a.split('\n').map((l) => l.match(/^EDIT (.+?) = (.+)$/)).filter(Boolean).map((m) => [m[1].trim(), m[2].trim()]);
+const asks = (n) => n.style === 'decision' || !!n.ask; // a question: diamond, or a BPMN gateway that is one
 function verify(answer, text, type) {
   if (/^PASS\b/.test(answer)) return;
   if (/^EDIT /.test(answer)) { if (!edits(answer).length) throw new Error('empty edit'); return; }
   if (!type.start.test(answer)) throw new Error('not a drawing');
   const g = parse(drawingOf(answer)), linked = new Set(g.edges.flatMap((e) => [e.from, e.to]));
-  if (/^(flow|state|activity|overview|communication|dfd|threat)$/.test(g.kind)) { if (!g.edges.length || g.nodes.some((n) => !linked.has(n.id) && !g.groups.some((x) => linked.has(x.id) && x.id === n.group))) throw new Error('orphan'); }
+  if (/^(flow|state|activity|overview|communication|dfd|threat|swimlane|bpmn)$/.test(g.kind)) { if (!g.edges.length || g.nodes.some((n) => !linked.has(n.id) && !g.groups.some((x) => linked.has(x.id) && x.id === n.group))) throw new Error('orphan'); }
   if (g.rows ? g.rows.length < 2 : !g.nodes.length) throw new Error('empty');
-  for (const n of g.nodes.filter((x) => x.style === 'decision')) {
+  for (const n of g.nodes.filter(asks)) {
     const out = g.edges.filter((e) => e.from === n.id);
     // only a "yes" branch is fine (the description did not say what happens otherwise); only a "no" means one was lost
     if (!out.length || out.some((e) => !e.label) || (out.length === 1 && /^\[?(否|不|沒|未|失敗|錯)/.test(out[0].label))) throw new Error('lost branch');
@@ -79,19 +84,19 @@ const terms = (t) => [...new Set((t.replace(/（圖上文字：[\s\S]*$/, '').ma
 
 // Things the drawing needs but nobody said. Rules first, the model's own ASK lines after.
 function doubtsOf(answer, text) {
-  const asks = answer.split('\n').filter((l) => /^ASK /.test(l)).map((l) => l.slice(4).trim());
+  const said = answer.split('\n').filter((l) => /^ASK /.test(l)).map((l) => l.slice(4).trim());
   const g = parse(drawingOf(answer)), out = [];
-  if (g.kind === 'sequence') return [...g.edges.filter((e, i) => !e.reply && !e.async && e.from !== e.to && !g.edges.slice(i + 1).some((r) => r.reply && r.from === e.to)).map((e) => `「${e.to.text.replace(/\n/g, '')}」收到「${e.text.replace(/\n/g, ' ')}」之後沒有回應`), ...asks];
-  if (g.kind === 'state') return [...g.nodes.filter((n) => n.text && n.style !== 'note' && !g.edges.some((e) => e.from === n.id)).map((n) => `「${n.text}」之後沒有下一步，它是終點嗎？`), ...asks];
-  if (!/^(flow|activity|overview)$/.test(g.kind)) return asks;
+  if (g.kind === 'sequence') return [...g.edges.filter((e, i) => !e.reply && !e.async && e.from !== e.to && !g.edges.slice(i + 1).some((r) => r.reply && r.from === e.to)).map((e) => `「${e.to.text.replace(/\n/g, '')}」收到「${e.text.replace(/\n/g, ' ')}」之後沒有回應`), ...said];
+  if (g.kind === 'state') return [...g.nodes.filter((n) => n.text && n.style !== 'note' && !g.edges.some((e) => e.from === n.id)).map((n) => `「${n.text}」之後沒有下一步，它是終點嗎？`), ...said];
+  if (!/^(flow|activity|overview|swimlane|bpmn)$/.test(g.kind)) return said;
   for (const n of g.nodes) {
     const next = g.edges.filter((e) => e.from === n.id && !(g.nodes.find((x) => x.id === e.to) || {}).size);
-    if (n.style === 'decision' && next.length === 1) out.push(`「${n.text}」只說了「${next[0].label}」，其他情況呢？`);
+    if (asks(n) && next.length === 1) out.push(`「${n.text}」只說了「${next[0].label}」，其他情況呢？`);
     if (!next.length && /^(重新|重試|重打|重送|再)/.test(n.text)) out.push(`「${n.text}」之後接到哪裡？`);
   }
   const loops = backEdges(g).size > 0;
   if (loops && !/[一二兩三四五六七八九十\d]+\s*次|上限|直到/.test(text)) out.push('流程裡有重來的迴圈，但沒說最多幾次');
-  return [...out, ...asks];
+  return [...out, ...said];
 }
 const drawingOf = (answer) => answer.split('\n').filter((l) => !/^ASK /.test(l)).join('\n');
 
@@ -111,6 +116,20 @@ ${command(file)}
 5. 用一兩句話回報畫了什麼。不用先讀檔、不用載入 skill、不用預覽。
 ${type.syntax}`;
 const finish = (type, file, text, draft) => `[obsidian-excalidraw] 使用者要把「${text}」直接畫到 ${file}，不用提問。草稿還不完整：\n${draft}\n請補完後執行一次，再用一句話回報。不用先讀檔、載入 skill 或預覽：\n${command(file)}\n${type.syntax}`;
+
+// The user never said what kind of picture: let them choose. Shown as the main model's question, with fitting types only.
+const MENU = { flow: '步驟、判斷、系統架構', swimlane: '誰做哪一步、怎麼交接', sequence: '系統之間呼叫的先後', state: '一個東西的狀態變化', class: '程式的類別', er: '資料表和關聯', usecase: '誰能用什麼功能', activity: '流程裡有同時進行的工作', bpmn: '跨公司或正式的商業流程', dfd: '資料從哪裡來、到哪裡去', c4: '系統、容器、外部系統', deployment: '程式跑在哪些機器', component: '元件和介面', threat: '攻擊和對策', access: '角色能做什麼', decision: '條件組合和結果', journey: '使用者各階段的感受', mindmap: '一個主題往外展開', timing: '狀態隨時間變化（有秒數）', pyramid: '各層測試的數量', coverage: '哪些功能有測試', wireframe: '畫面版面', storyboard: '一格一格的情節' };
+const choose = (file, text, draft) => `[obsidian-excalidraw] 使用者要把下面的描述畫到 ${file}，但沒說要哪一種圖。還沒畫，先問。
+描述：${text}
+可以畫：${Object.entries(MENU).map(([k, d]) => `${k} ${NAMES[k]}（${d}）`).join('、')}
+
+請這樣做：
+1. 用 AskUserQuestion 問要畫哪一種，挑最適合這段描述的 2–4 種，建議的放第一個，每個選項說明畫出來會看到什麼。描述裡若有會改變圖的缺口（失敗、逾時、重試、誰負責），同一次一起問，總共最多 4 題。沒有這個工具就用文字問，然後停下來等回答。
+2. 選好後執行 node "${path.join(__dirname, 'prompts.js')}" <英文代號> 看那一種的寫法${draft ? '；選流程圖（flow）就不用看，直接改下面的草稿' : ''}。
+3. 保留使用者的用詞和每個步驟，執行一次：
+${command(file)}
+4. 畫錯要重畫時，先執行輸出裡 restore: 後面的指令再畫。用一兩句話回報。不用先讀檔、不用載入 skill、不用預覽。
+${draft ? `\n流程圖草稿：\n${draft}\n${TYPES.flow.syntax}` : ''}`;
 
 async function understand(text, type) {
   let fallback = null, draft = '';
@@ -181,16 +200,18 @@ async function handle({ prompt, cwd, session }) {
     if (!plain && kind === 'later') return { pass: true };
     const { answer, draft, tokens } = plain ? { answer: `EDIT ${plain[0]} = ${plain[1]}`, tokens: 0 } : await understand(labels.length ? `${text}（圖上文字：${labels.join('／')}）` : text, type);
     const direct = /直接畫|不用問|別問|不要問|先畫/.test(text);
+    const open = !direct && !plain && !named(text); // no type named
     if (/^PASS\b/.test(answer)) {
       if (!draft || /^(PASS|EDIT)\b/.test(draft)) return { pass: true };
       state.last[session] = file; save();
-      return { pass: true, context: direct ? finish(type, file, text, draft) : interview(type, file, text, drawingOf(draft), []) };
+      return { pass: true, context: direct ? finish(type, file, text, draft) : open ? choose(file, text, drawingOf(draft)) : interview(type, file, text, drawingOf(draft), []) };
     }
     how = plain ? '程式直接改' : tokens ? `AI，${tokens} tokens` : '快取';
+    if (!/^EDIT /.test(answer) && open) { state.last[session] = file; save(); return { pass: true, context: choose(file, text, drawingOf(answer)) }; }
     if (!/^EDIT /.test(answer) && !direct) {
       const doubts = doubtsOf(answer, text);
       // small models rarely notice what is missing, so every process with a decision gets the main model's look
-      if (type.ask || doubts.length || parse(drawingOf(answer)).nodes.some((n) => n.style === 'decision')) {
+      if (type.ask || doubts.length || parse(drawingOf(answer)).nodes.some(asks)) {
         state.last[session] = file; save();
         return { pass: true, context: interview(type, file, text, drawingOf(answer), doubts) };
       }

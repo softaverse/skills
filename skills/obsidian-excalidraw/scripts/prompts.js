@@ -4,6 +4,13 @@
 
 // Type named in the request. LATER = types without a fast path yet: straight to the main model, no small-model call.
 const KINDS = [
+  ['bpmn', /BPMN/i],
+  ['swimlane', /泳道|swim ?lanes?|跨部門流程/i],
+  ['mindmap', /心智圖|mind ?map/i],
+  ['timing', /定時圖|時間圖(?!表)|波形圖|timing diagram/i],
+  ['pyramid', /測試金字塔|test(ing)? pyramid/i],
+  ['wireframe', /線框|wire ?frame/i],
+  ['storyboard', /故事板|分鏡|story ?board/i],
   ['usecase', /使用案例|用例圖|use ?case/i],
   ['activity', /活動圖|activity diagram/i],
   ['overview', /互動概[觀述]圖|interaction overview/i],
@@ -20,14 +27,17 @@ const KINDS = [
   ['decision', /決策表|decision table/i],
   ['coverage', /覆蓋(圖|表|矩陣|率圖)|coverage (map|matrix)/i],
   ['journey', /旅程圖|體驗地圖|journey map/i],
-  ['sequence', /循序圖|序列圖|順序圖|sequence|請求.{0,3}回應.{0,2}圖|request.{0,3}response/i],
+  ['sequence', /循序圖|序列圖|順序圖|時序圖|sequence|請求.{0,3}回應.{0,2}圖|request.{0,3}response/i],
   ['object', /物件圖|object diagram/i],
   ['profile', /設定檔圖|profile diagram/i],
   ['class', /類別圖|類圖|class diagram/i],
   ['state', /狀態(機|圖|轉換|轉移|流轉|變化)|state (machine|diagram)/i],
   ['er', /\bERD?\s*圖|\bERD\b|實體關係|資料表.{0,3}(關係|關聯|結構)|資料庫(結構|關聯)/i],
 ];
-const LATER = /泳道|BPMN|心智圖|甘特|時序圖|時間軸|線框圖|wireframe|故事板|測試金字塔|泳道圖|圓餅圖|長條圖|折線圖/i;
+const LATER = /甘特|時間軸|圓餅圖|長條圖|折線圖/i;
+// Words that already say what to draw, though they are not a type above. Without any of them, the user is asked.
+const NAMED = /流程|步驟|架構|拓[樸撲]|管線|pipeline|CI ?\/ ?CD|相依|依賴|關[係聯]圖|組織圖|網站地圖|決策樹|樹狀圖|方塊圖|系統圖|概念圖|分支圖|階層圖|示意圖|[Aa]rchitecture|flow|diagram/i;
+const named = (text) => NAMED.test(text) || KINDS.some(([, re]) => re.test(text));
 const kindOf = (text) => (LATER.test(text) ? 'later' : (KINDS.find(([, re]) => re.test(text)) || ['flow'])[0]);
 
 const KEEP = '直接輸出，不要解釋。保留原文的用詞、條件和每個步驟，沒說的不要加。';
@@ -218,15 +228,15 @@ const FLOW_SYNTAX = '語法：第一行 AUTO 標題；A > B 箭頭；A > B, C �
 const MERMAID = (t, more = '') => `語法：Mermaid ${t}，第二行寫「title 標題」，「#! 字」是風險提醒。${more}`;
 // start: what a valid answer begins with. ask: the main model looks for gaps before drawing.
 // A request without a title sometimes gets the title of the example; name the diagram type instead.
-const NAMES = { flow: '流程圖', sequence: '循序圖', class: '類別圖', object: '物件圖', profile: '設定檔圖', state: '狀態圖', er: 'ER 圖', usecase: '使用案例圖', activity: '活動圖', overview: '互動概觀圖', component: '元件圖', deployment: '部署圖', package: '套件圖', composite: '複合結構圖', communication: '通訊圖', c4: 'C4 圖', dfd: '資料流圖', threat: '威脅模型', trust: '信任邊界圖', access: '權限矩陣', decision: '決策表', coverage: '測試覆蓋圖', journey: '使用者旅程圖' };
-const TITLE = /^(AUTO|LR|TB|er LR|er TB|er|title|\w+(?:Diagram|Matrix|Table|Map))[ \t]+(\S.*)$/gm;
+const NAMES = { flow: '流程圖', sequence: '循序圖', class: '類別圖', object: '物件圖', profile: '設定檔圖', state: '狀態圖', er: 'ER 圖', usecase: '使用案例圖', activity: '活動圖', overview: '互動概觀圖', component: '元件圖', deployment: '部署圖', package: '套件圖', composite: '複合結構圖', communication: '通訊圖', c4: 'C4 圖', dfd: '資料流圖', threat: '威脅模型', trust: '信任邊界圖', access: '權限矩陣', decision: '決策表', coverage: '測試覆蓋圖', journey: '使用者旅程圖', swimlane: '泳道圖', bpmn: 'BPMN 圖', mindmap: '心智圖', timing: 'UML 時序圖', pyramid: '測試金字塔', wireframe: '線框圖', storyboard: '故事板' };
+const TITLE = /^(AUTO|LR|TB|er LR|er TB|er|title|\w+(?:Diagram|Matrix|Table|Map|Pyramid|Frame|Board))[ \t]+(\S.*)$/gm;
 function ownTitle(answer, text, kind) {
   const sample = new Set([...module.exports.TYPES[kind].system.matchAll(TITLE)].map((m) => m[2].trim()));
   return answer.replace(TITLE, (l, head, t) => (sample.has(t.trim()) && !text.includes(t.trim().slice(0, 2)) ? `${head} ${NAMES[kind]}` : l));
 }
 
 module.exports = {
-  kindOf, ownTitle, NAMES,
+  kindOf, named, ownTitle, NAMES,
   TYPES: {
     flow: { system: FLOW, start: /^(LR|TB|AUTO)\s/, syntax: FLOW_SYNTAX },
     sequence: { system: SEQUENCE, start: /^sequenceDiagram\b/, ask: true, syntax: MERMAID('sequenceDiagram', '同步用 ->>，回應用 -->>，非同步用 -)，分支用 alt／else／end。'), look: '回應失敗、逾時或重送時誰處理、重試上限、同一個請求送兩次、非同步通知失敗怎麼辦、每個呼叫有沒有回應' },
@@ -238,3 +248,11 @@ module.exports = {
     er: { system: ER, start: /^er\b/, syntax: '語法：第一行 er LR 標題，資料表(id PK, 欄位, 外鍵 FK>表.id UQ)。' },
   },
 };
+
+// node prompts.js <type> … → syntax and one example of each, for the main model after the user picked a type
+if (require.main === module) {
+  for (const k of process.argv.slice(2)) {
+    const t = module.exports.TYPES[k];
+    console.log(t ? `## ${k} ${NAMES[k]}\n${t.syntax}\n例：\n${t.system.split('\n\n')[1].split('\n').filter((l) => !/^ASK /.test(l)).join('\n')}\n` : `沒有 ${k}，可用：${Object.keys(NAMES).join(' ')}`);
+  }
+}

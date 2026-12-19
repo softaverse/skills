@@ -161,7 +161,7 @@ test('TypeScript folder → class diagram', () => {
 });
 test('diagram type is read from the request', () => {
   const { kindOf, TYPES } = require('../scripts/prompts');
-  assert.deepEqual(['畫循序圖', '畫一張類別圖', '畫物件圖', '訂單的狀態機', '幫我畫登入流程', '畫 ER 圖', '畫泳道圖', '請求與回應圖'].map(kindOf), ['sequence', 'class', 'object', 'state', 'flow', 'er', 'later', 'sequence']);
+  assert.deepEqual(['畫循序圖', '畫一張類別圖', '畫物件圖', '訂單的狀態機', '幫我畫登入流程', '畫 ER 圖', '畫泳道圖', '請求與回應圖'].map(kindOf), ['sequence', 'class', 'object', 'state', 'flow', 'er', 'swimlane', 'sequence']);
   // each type's own example must parse with the parser it teaches
   for (const [k, t] of Object.entries(TYPES)) {
     const body = t.system.split('\n\n')[1].split('\n').slice(1).filter((l) => !l.startsWith('ASK ')).join('\n');
@@ -178,7 +178,7 @@ test('the title of an example never ends up on the drawing', () => {
 });
 test('every phase 2 type is recognised in plain speech', () => {
   const { kindOf } = require('../scripts/prompts');
-  const want = { usecase: '畫訂票系統的使用案例圖', activity: '畫活動圖', overview: '畫互動概觀圖', component: '畫元件圖', deployment: '畫部署圖', package: '畫套件圖', composite: '畫複合結構圖', communication: '畫通訊圖', c4: '畫 C4 容器圖', threat: '畫威脅模型，標出信任邊界', trust: '畫信任邊界圖', dfd: '畫資料流圖', access: '畫權限矩陣', decision: '畫決策表', coverage: '畫測試覆蓋圖', journey: '畫使用者旅程圖', flow: '畫部署流程，失敗就回滾', later: '畫心智圖' };
+  const want = { usecase: '畫訂票系統的使用案例圖', activity: '畫活動圖', overview: '畫互動概觀圖', component: '畫元件圖', deployment: '畫部署圖', package: '畫套件圖', composite: '畫複合結構圖', communication: '畫通訊圖', c4: '畫 C4 容器圖', threat: '畫威脅模型，標出信任邊界', trust: '畫信任邊界圖', dfd: '畫資料流圖', access: '畫權限矩陣', decision: '畫決策表', coverage: '畫測試覆蓋圖', journey: '畫使用者旅程圖', flow: '畫部署流程，失敗就回滾', later: '畫甘特圖', swimlane: '畫泳道圖', bpmn: '畫 BPMN', mindmap: '畫心智圖', timing: '畫 timing diagram', pyramid: '畫測試金字塔', wireframe: '畫登入頁的線框圖', storyboard: '畫廣告的故事板', sequence: '畫登入的時序圖' };
   for (const [k, q] of Object.entries(want)) assert.equal(kindOf(q), k, q);
 });
 const T = (head, body) => parse(`${head} x\n${body}`);
@@ -235,6 +235,78 @@ test('tables: gaps are worked out by the program', () => {
   assert.deepEqual(a.rows.map((r) => r.map((c) => c.t)), [['功能', '管理員', '訪客'], ['刪除', '✓', '✗'], ['看', '✓', '只限公開']]);
   assert.ok(a.alerts[0].startsWith('訪客 有沒寫明'));
   assert.deepEqual(T('journeyMap', '階段 | 找 | 買\n情緒 | 4 開心 | 很煩').rows[1].mood, [{ v: 4, t: '開心' }, { v: 2, t: '很煩' }]);
+});
+const laid = (head, body) => require('../scripts/draw').layoutGraph(T(head, body));
+const clean = (g) => { const c = require('../scripts/draw').check(g); return Object.entries(c).filter(([k, v]) => v && k !== 'cross').map(([k]) => k); };
+test('swimlane: own lane, start and end, hand-offs, missing owners and exits', async () => {
+  const g = await laid('swimlaneDiagram', '客人 { 申請, 修改 }\n客服 { 審核？, 退款 }\n申請 > 審核？\n審核？ >|過| 退款\n審核？ >|缺件| 修改 > 申請');
+  for (const n of g.nodes) { const l = g.groups.find((x) => x.id === n.group); assert.ok(n.y >= l.y && n.y + n.h <= l.y + l.h, n.text); }
+  assert.deepEqual([g.nodes.filter((n) => n.style === 'initial').length, g.nodes.filter((n) => n.style === 'final').length], [1, 1]);
+  assert.equal(g.edges.filter((e) => e.color === '#e8590c').length, 2);
+  for (const e of g.edges) for (let i = 1; i < e.pts.length; i++) assert.ok(Math.abs(e.pts[i][0] - e.pts[i - 1][0]) < 1 || Math.abs(e.pts[i][1] - e.pts[i - 1][1]) < 1, 'right angles');
+  assert.deepEqual(clean(g), []);
+  assert.deepEqual(T('swimlaneDiagram', '甲 { 審核？ }\n審核？ >|過| 出貨').alerts, ['沒說是誰負責：出貨', '「審核？」只有「過」一個出口']);
+  assert.throws(() => T('swimlaneDiagram', 'A > B'));
+});
+test('BPMN: pools, events, gateways, message flows', async () => {
+  const g = await laid('bpmnDiagram', '店 {\n收到:startmessage > 查:service > 有貨？\n有貨？ >|有| 分:and > 撿貨, 開發票 > 合:and > 完成:end\n有貨？ >|沒有| 通知:send\n}\n客人 ~>|訂單| 收到\n通知 > 客人');
+  assert.deepEqual(g.groups.map((x) => [x.label, !!x.closed]), [['店', false], ['客人', true]]);
+  assert.deepEqual([nodeOf(g, '收到').mark, nodeOf(g, '有貨').mark, nodeOf(g, '有貨').ask], ['message', 'xor', true]);
+  const msg = g.edges.filter((e) => e.msg); assert.ok(msg.length === 2 && msg.every((e) => e.dashed && e.endHead === 'triangle_outline'));
+  assert.ok(g.alerts.some((a) => a.includes('跨組織只能傳訊息')));
+  assert.equal(g.nodes.filter((n) => n.style === 'eventend').length, 2); // the one nobody mentioned is added
+  assert.deepEqual(clean(g), []);
+  const o = await laid('bpmnDiagram', '客人 {\n寄:send > 收合約:end\n}\n公司 {\n業務 { 收到:startmessage > 審核 }\n法務 { 審核 > 寄合約:send > 完成:end }\n}\n客人 ~>|申請| 收到\n寄合約 ~>|合約| 客人\n業務 ~>|提醒| 客人'); // a pool with steps as the end of a message
+  const pool = o.groups[0], to = o.edges.find((e) => e.label === '合約').pts.at(-1);
+  assert.ok(Math.abs(to[1] - pool.y - pool.h) < 1 || Math.abs(to[1] - pool.y) < 1); assert.deepEqual(clean(o), []);
+  const w = T('bpmnDiagram', '店 {\n系統 {\n報表:service > 同意？\n重做:service > 報表\n}\n主管 {\n同意？ >|好| 完成:end\n同意？ >|不好| 重做\n}\n}\n報表 ~>|信| 主管'); // named in one lane, decided in another
+  const lane = (t) => w.groups.find((x) => x.id === nodeOf(w, t).group).label;
+  assert.deepEqual([lane('同意'), lane('重做'), w.edges.some((e) => e.label === '信')], ['主管', '系統', false]);
+  assert.ok(T('bpmnDiagram', '店 { A:start > 分:and > B, C }').alerts.some((a) => a.includes('沒有會合')));
+});
+test('mind map: depth from any kind of indent, both sides, lines that follow', async () => {
+  const src = (tab) => `mindMap 搬家\n打包\n${tab}廚房\n${tab}${tab}鍋具\n${tab}衣服\n搬家公司\n退租`;
+  for (const tab of ['  ', '\t', '\u3000', '    ']) assert.deepEqual(parse(src(tab)).nodes.map((n) => n.depth), [0, 1, 2, 3, 2, 1, 1]);
+  assert.deepEqual(parse('mindmap\n  root((搬家))\n    打包\n      衣服').nodes.map((n) => n.text), ['搬家', '打包', '衣服']);
+  const p = file('mind'), r = await draw(p, src('  ')); assert.deepEqual(r.warnings, []);
+  assert.ok(live(p).filter((e) => e.type === 'arrow').every((a) => a.startBinding && a.endBinding));
+  const { layoutGraph } = require('../scripts/draw'), g = await layoutGraph(parse(src('  '))), x = (t) => nodeOf(g, t).x;
+  assert.ok(x('打包') > x('搬家') && x('退租') < x('搬家'));
+});
+test('timing: to scale, limits are judged, order only without times', async () => {
+  const g = await laid('timingDiagram', '單位 ms\nMCU | 0 睡 | 10 醒 | 15 跑\n無線 | 0 關 | 20 傳\n觸發 MCU > 無線 | 20 | 送\n限制 10-15 | ≤ 3 | 喚醒');
+  const [a, b, c] = g.ticks.slice(0, 3).map((t) => t.x); assert.ok(Math.abs((b - a) / (c - b) - 2) < 0.01);
+  assert.deepEqual(g.alerts, ['喚醒超過限制：要 ≤ 3 ms，實際 5 ms']);
+  assert.equal(T('timingDiagram', '單位 ms\nA | 0 x | 5 y\n限制 0-5 | <= 5 | 剛好').alerts.length, 0);
+  assert.ok(T('timingDiagram', '單位 無\nA | 0 x | 1 y').notes[0].includes('未按比例'));
+  const e = await laid('timingDiagram', '單位 無\nA | 0 x | 3 y\n結束 3'); assert.ok(e.t1 > 3);
+});
+test('test pyramid: shares, upside down, missing layers, written bottom first', () => {
+  const g = T('testPyramid', '單元測試 | 20 | Jest |\nE2E | 80 | |');
+  assert.deepEqual(g.nodes.map((n) => n.text), ['E2E', '單元測試']);
+  assert.ok(g.nodes[0].side.includes('80 個（80%）') && g.alerts[0].includes('倒過來') && g.alerts[1] === '沒有提到整合測試');
+  assert.ok(T('testPyramid', 'E2E\n整合測試\n單元測試').alerts.length === 0);
+});
+test('wireframe: parts, menus, jumps to screens that exist or not', async () => {
+  const g = await laid('wireFrame', '登入:phone {\n輸入 Email\n按鈕* 登入 > 首頁\n連結 忘記 > 重設\n}\n首頁:web {\n導覽 { 文字 課程 按鈕 登入 }\n並排 { 欄 { 側邊選單 甲 乙 } 欄 { 圖片 } }\n}');
+  assert.deepEqual(g.nodes.map((s) => s.kind), ['phone', 'web']);
+  assert.deepEqual(g.nodes[1].items[0].list, ['課程', '登入']);
+  assert.deepEqual(T('wireFrame', '頁:web { 導覽 { 課程 部落格 登入 } }').nodes[0].items[0].list, ['課程', '部落格', '登入']);
+  assert.deepEqual(g.nodes[1].items[1].items.map((c) => c.span), [1, 3]);
+  assert.deepEqual([g.edges.length, g.alerts], [1, ['會跳到「重設」，但沒有畫這個畫面']]);
+  assert.deepEqual(clean(g), []);
+});
+test('storyboard: speech stays with its speaker, total length', async () => {
+  const g = await laid('storyBoard', '格 找鹽 {\n人 媽媽 緊張\n物 手機\n台詞 媽媽：鹽呢\n秒數 3\n}\n格 2. 送到 {\n旁白 十分鐘到\n秒數 2\n}');
+  assert.deepEqual([g.nodes[0].things[0].mood, g.nodes[0].things[1].k, g.nodes[0].says[0].box.text, g.nodes[1].text], ['sad', 'phone', '媽媽', '送到']);
+  assert.ok(g.notes.includes('全長 5 秒'));
+});
+test('is a kind of picture named at all?', () => {
+  const { named } = require('../scripts/prompts');
+  for (const q of ['畫登入流程', '畫系統架構', '畫循序圖', '把服務相依畫出來', '畫心智圖']) assert.ok(named(q), q);
+  for (const q of ['幫我畫客人訂便當，店家做好後外送', '把公司部門畫出來']) assert.ok(!named(q), q);
+  const { noProse } = require('../scripts/daemon');
+  assert.equal(noProse('bpmnDiagram x\nA > B\nWait — corrected:\nbpmnDiagram x\nA > C'), 'bpmnDiagram x\nA > C');
 });
 test('GitHub Actions workflow → jobs, needs, matrix, environment', async () => {
   const g = importFile(fx('ci.yml')), n = (t) => g.nodes.find((x) => x.text === t);
