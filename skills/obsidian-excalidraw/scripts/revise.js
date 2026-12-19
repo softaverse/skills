@@ -7,7 +7,7 @@
 const fs = require('fs');
 const path = require('path');
 const L = require('./lib');
-const { read, marks, markOf, union, flat, dist, ends } = require('./shapes');
+const { read, lids, marks, markOf, union, flat, dist, ends } = require('./shapes');
 const { route, straight, labelPoint, pinLabel, segs, hits, crosses } = require('./route');
 const STYLES = require('./styles.json');
 const { Scene, measure, bbox, intersects, contains } = L;
@@ -22,6 +22,8 @@ class Reviser {
     this.doc = doc; this.S = new Scene(doc); this.ids = {}; this.laid = new Set(); this.log = []; this.notes = [];
     this.marks = marks(this.S).list; this.was = new Map(this.S.live().map((e) => [e.id, [e.x, e.y]])); this.refresh();
     this.aimed = new Set(); this.square = new Map(this.M.edges.map((e) => [e.a.id, legs(this.path(e.a))]).filter(([, d]) => d)); // arrows made of level and upright pieces only
+    const live = this.S.live().filter((e) => !markOf(e)), host = lids(live);
+    this.lids = live.filter(host).map((e) => { const o = host(e); return { e, o, w: e.width / o.width, h: e.height / o.height, wide: e.width / o.width > e.height / o.height }; });
     this.before = this.problems();
     this.linked = new Set(this.M.edges.flatMap((e) => [e.from, e.to]).filter(Boolean).map((u) => u.id));
   }
@@ -81,6 +83,10 @@ class Reviser {
         for (const { e: f } of E) if (f !== e && f.label && e.a.id < f.a.id && intersects(b, this.labelBox(f))) add(`n|${e.a.id}|${f.a.id}`, `labels "${one(e.label.text)}" and "${one(f.label.text)}" overlap`);
       }
     });
+    for (const { e, o, w, h, wide } of this.lids) if (!e.isDeleted || !o.isDeleted) {
+      const q = wide ? (e.width / o.width) / w : (e.height / o.height) / h;
+      if (e.isDeleted !== o.isDeleted || !intersects(grow(bbox(o), 4), bbox(e)) || q > 1.05 || q < 0.95) add(`g|${e.id}|${o.id}`, `the parts of ${name(M.unitOf.get(o.id) || { label: '?' })} came apart`);
+    }
     for (const u of N.map((x) => x.u)) for (const t of u.texts) if (t.containerId && t.containerId === u.main.id) {
       const k = u.main.type === 'diamond' ? 0.55 : u.main.type === 'ellipse' ? 0.78 : 1, z = measure(t.text, t.fontSize);
       if (z.w > u.main.width * k + 2 || z.h > u.main.height * (k < 1 ? k + 0.1 : 1) + 2) add(`w|${u.id}`, `text does not fit in ${name(u)}`);
@@ -239,7 +245,9 @@ class Reviser {
     todo.forEach((x) => this.free(x.a)); for (const x of todo) this.layArrow(x); this.settle(todo); this.log.push(`laid ${todo.length} arrows again`);
   }
   aimAll() {
-    for (const x of this.M.edges) if ((this.laid.has(x.a.id) || this.aimed.has(x.a.id)) && x.from && x.to) { const P = this.path(x.a), n = P.length - 1; this.aim(x.a.startBinding, this.shape(x.from), P[0], P[1]); this.aim(x.a.endBinding, this.shape(x.to), P[n], P[n - 1]); }
+    for (const x of this.M.edges) if ((this.laid.has(x.a.id) || this.aimed.has(x.a.id)) && x.from && x.to) {
+      for (const [k, u] of [['start', x.from], ['end', x.to]]) { const b = x.a[k + 'Binding']; if (b && b.elementId !== u.main.id && u.parts.some((e) => e.id === b.elementId)) this.bind(x.a, k, u); } // from the lid to the body
+      const P = this.path(x.a), n = P.length - 1; this.aim(x.a.startBinding, this.shape(x.from), P[0], P[1]); this.aim(x.a.endBinding, this.shape(x.to), P[n], P[n - 1]); }
   }
   aim(bind, { box }, p, next) {
     if (!bind) return;
@@ -593,6 +601,7 @@ class Reviser {
       this.refresh(); u = this.unit(id);
       const now = this.M.box(u), put = (v, p, w, q, z) => (v <= p ? q + v - p : v >= p + w ? q + z + v - p - w : q + (v - p) / w * z); // an end keeps its gap and its share of the side
       for (const [aid, P] of paths) {
+        this.aimed.add(aid);
         const x = this.M.edges.find((e) => e.a.id === aid), Q = P.map((p) => [...p]);
         for (const [j, v] of [[0, x.from], [P.length - 1, x.to]]) if (v === u) Q[j] = [put(P[j][0], was.x, was.w, now.x, now.w), put(P[j][1], was.y, was.h, now.y, now.h)];
         if (this.square.has(aid)) { this.setPath(x.a, Q); if (this.squareUp(x)) continue; this.setPath(x.a, P); }

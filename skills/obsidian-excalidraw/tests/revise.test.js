@@ -204,6 +204,26 @@ test('resize: square arrows stay square and a column stays a column', async () =
     if (at[0] !== '根') for (const l of at) assert.ok(Math.abs(unit(out, l).main.x - unit(p, l).main.x) < 1 || scale < 1, 'left edge');
   }
 });
+test('cylinder: an arrow on the lid does not split it; separate boxes in a group stay separate', async () => {
+  const p = fresh(); await draw(p, FLOW);
+  const doc = L.load(p), S = new L.Scene(doc), M = read(S), db = M.units.find((u) => u.label === '紀錄').main, x = M.edges.find((e) => e.to && e.to.label === '紀錄');
+  let lid = S.live().find((e) => e.type === 'ellipse' && e.groupIds.some((g) => db.groupIds.includes(g)));
+  if (!lid) { db.groupIds = ['cyl']; S.byId(db.boundElements.find((b) => b.type === 'text').id).groupIds = ['cyl']; lid = S.box(null, db.x, db.y - 10, db.width, 20, { shape: 'ellipse' }); lid.groupIds = ['cyl']; }
+  db.boundElements = db.boundElements.filter((b) => b.id !== x.a.id); lid.boundElements = [{ type: 'arrow', id: x.a.id }]; x.a.endBinding = { elementId: lid.id, focus: 0, gap: 5 };
+  fs.writeFileSync(p, L.serialize(doc));
+  const at = (f) => { const s = new L.Scene(L.load(f)), d = s.byId(db.id), c = s.byId(lid.id); return { d, c, a: s.byId(x.a.id) }; };
+  assert.equal(unit(p, '紀錄').main.id, db.id); assert.ok(links(p).includes('付款>紀錄'));
+  for (const op of [{ op: 'resize', scale: 2 }, { op: 'resize', scale: 0.5 }, { op: 'move', by: [60, 0] }, { op: 'text', text: '付款與退款的完整操作紀錄' }]) {
+    const out = fresh(), r = revise(p, [{ ...op, at: db.id }], out), { d, c, a } = at(out);
+    assert.ok(Math.abs(c.width / d.width - lid.width / db.width) < 0.02 && Math.abs((c.x - d.x) / d.width - (lid.x - db.x) / db.width) < 0.02, JSON.stringify(op));
+    assert.deepEqual(r.fresh, []); if (op.op === 'resize') { assert.equal(a.endBinding.elementId, db.id); assert.ok(d.boundElements.some((b) => b.id === a.id)); assert.ok(!(c.boundElements || []).some((b) => b.id === a.id)); }
+  }
+  const R = new (require('../scripts/revise').Reviser)(L.load(p)); R.S.byId(lid.id).width *= 1.5; assert.ok([...R.problems().values()].some((t) => /came apart/.test(t)));
+  const gone = fresh(); revise(p, [{ op: 'remove', at: db.id }], gone); assert.ok(!at(gone).c || at(gone).c.isDeleted);
+  // two labelled boxes grouped by the user
+  const q = fresh(); await draw(q, FLOW); const d2 = L.load(q), M2 = read(new L.Scene(d2)); for (const l of ['付款', '出貨']) for (const e of M2.units.find((u) => u.label === l).parts) e.groupIds = ['both']; fs.writeFileSync(q, L.serialize(d2));
+  assert.ok(unit(q, '付款') && unit(q, '出貨')); assert.deepEqual(links(q), links(q)); assert.equal(model(q).units.length, 5);
+});
 test('second look: an arrow left slanted or loose by a move is put right', async () => {
   const { out, r } = await change(FLOW, [{ op: 'move', at: '出貨', by: [0, 40] }]);
   for (const e of model(out).edges.filter((e) => [e.from.label, e.to.label].includes('出貨'))) assert.ok(e.a.points.length > 2 ? e.a.points.slice(1).every((q, i) => Math.abs(q[0] - e.a.points[i][0]) < 1.5 || Math.abs(q[1] - e.a.points[i][1]) < 1.5) : true);
