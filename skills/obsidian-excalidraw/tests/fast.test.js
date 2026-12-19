@@ -165,8 +165,92 @@ test('diagram type is read from the request', () => {
   // each type's own example must parse with the parser it teaches
   for (const [k, t] of Object.entries(TYPES)) {
     const body = t.system.split('\n\n')[1].split('\n').slice(1).filter((l) => !l.startsWith('ASK ')).join('\n');
-    assert.ok(t.start.test(body) && parse(body).nodes.length > 1, k);
+    const g = parse(body); assert.ok(t.start.test(body) && (g.rows || g.nodes).length > 1, k);
   }
+});
+test('the title of an example never ends up on the drawing', () => {
+  const { ownTitle, NAMES, TYPES } = require('../scripts/prompts');
+  assert.deepEqual(Object.keys(NAMES).sort(), Object.keys(TYPES).sort());
+  assert.equal(ownTitle('deploymentDiagram 記帳服務\nA > B', '手機連主機', 'deployment'), 'deploymentDiagram 部署圖\nA > B');
+  assert.equal(ownTitle('deploymentDiagram 記帳服務\nA > B', '畫記帳系統的部署圖', 'deployment'), 'deploymentDiagram 記帳服務\nA > B');
+  assert.equal(ownTitle('sequenceDiagram\ntitle 退貨\nA->>B: x', '登入', 'sequence'), 'sequenceDiagram\ntitle 循序圖\nA->>B: x');
+  assert.equal(ownTitle('AUTO 登入\nA > B', '登入', 'flow'), 'AUTO 登入\nA > B');
+});
+test('every phase 2 type is recognised in plain speech', () => {
+  const { kindOf } = require('../scripts/prompts');
+  const want = { usecase: '畫訂票系統的使用案例圖', activity: '畫活動圖', overview: '畫互動概觀圖', component: '畫元件圖', deployment: '畫部署圖', package: '畫套件圖', composite: '畫複合結構圖', communication: '畫通訊圖', c4: '畫 C4 容器圖', threat: '畫威脅模型，標出信任邊界', trust: '畫信任邊界圖', dfd: '畫資料流圖', access: '畫權限矩陣', decision: '畫決策表', coverage: '畫測試覆蓋圖', journey: '畫使用者旅程圖', flow: '畫部署流程，失敗就回滾', later: '畫心智圖' };
+  for (const [k, q] of Object.entries(want)) assert.equal(kindOf(q), k, q);
+});
+const T = (head, body) => parse(`${head} x\n${body}`);
+const nodeOf = (g, t) => g.nodes.find((n) => n.text.includes(t));
+test('use case: actors have no arrowhead, include and inheritance do', () => {
+  const g = T('usecaseDiagram', '會員:actor\n教練:actor\n系統 { 預約, 檢查 }\n教練 ^> 會員\n會員 > 預約\n預約 ~>|include| 檢查');
+  assert.deepEqual(g.edges.map((e) => [e.label, !!e.dashed, e.startHead, e.endHead]), [[undefined, false, 'triangle_outline', null], [undefined, false, null, null], ['«include»', true, undefined, undefined]]);
+  assert.equal(nodeOf(g, '預約').style, 'usecase');
+  assert.equal(g.groups[0].look, 'solid');
+});
+test('activity: start and end are added when nobody said them, guards get brackets', () => {
+  const g = T('activityDiagram', '送出 > 通過？\n通過？ >|是| 付款\n通過？ >|否| 退回');
+  assert.deepEqual([g.nodes.filter((n) => n.style === 'initial').length, g.nodes.filter((n) => n.style === 'final').length], [1, 1]);
+  assert.ok(g.edges.some((e) => e.label === '[是]'));
+});
+test('arrows can point at a container; package cycles and missing protocols are reported', () => {
+  const g = T('deploymentDiagram', '主機:device { nginx:device { a.js }, b.jar }\n手機:device { App }\nApp >|HTTPS| nginx\nnginx > b.jar');
+  assert.equal(g.edges[0].to, g.groups.find((x) => x.label === 'nginx').id);
+  assert.ok(g.alerts.some((a) => a.includes('1 條連線沒寫協定')));
+  assert.ok(T('packageDiagram', 'a > b > c > a').alerts[0].startsWith('循環依賴'));
+  assert.equal(T('packageDiagram', 'a > b > c').alerts.length, 0);
+  assert.equal(T('deploymentDiagram', '瀏覽器:device { 瀏覽器 }\nA:device { b }\n瀏覽器 > b').nodes.length, 2); // same name inside and out
+  assert.equal(parse('AUTO x\n驗證 >|對了| 首頁\n驗證 >|錯了| 重試').nodes[0].style, 'decision');
+  assert.equal(parse('AUTO x\nAPI >|讀寫| MySQL\nAPI >|圖片| S3').nodes[0].style, 'process');
+  const { noProse } = require('../scripts/daemon');
+  assert.equal(noProse('AUTO x\nA > B\n\n失敗的條件沒說，這裡先用「失敗」。\n\nASK\n- 要不要重試？\n\n結束，要畫一個還是兩個？'), 'AUTO x\nA > B\nASK 要不要重試？\nASK 結束，要畫一個還是兩個？');
+  assert.equal(noProse('AUTO x\nA > B\n\nC > D'), 'AUTO x\nA > B\nC > D');
+  assert.deepEqual(((x) => [x.nodes.length, x.edges[0].label])(parse('LR x\nA:service, B:service\nA > B: metrics')), [2, 'metrics']);
+  assert.equal(parse('LR x\nA:storage > B:nonsense').nodes[0].style, 'datastore');
+  assert.equal(nodeOf(T('c4Diagram', '學生:person | 看課'), '學生').style, 'person');
+});
+test('communication: one line per pair, numbered messages both ways', async () => {
+  const { layoutGraph } = require('../scripts/draw');
+  const g = await layoutGraph(T('communicationDiagram', 'A >|1 問| B\nB >|1.1 查| C\nB >|2 答| A'));
+  assert.equal(g.edges.length, 2);
+  assert.equal(g.edges[0].label, '1: 問 →\n2: 答 ←');
+});
+test('data flow and threat model: numbers, STRIDE table, gaps', () => {
+  const d = T('dfdDiagram', '客人:external >|訂單| 收單 > 紀錄:store');
+  assert.ok(nodeOf(d, '收單').text.startsWith('1\n') && nodeOf(d, 'D1 紀錄'));
+  assert.ok(d.alerts.some((a) => a.includes('1 條資料流')));
+  const t = T('threatDiagram', '客人:external\n內網 { API, 庫:store }\n客人 >|密碼| API\nAPI >|查詢| 庫\nAPI >|結果| 客人\n威脅 客人 > API | S | 撞庫 | MFA\n威脅 庫 | I | 外洩 |');
+  assert.equal(t.edges[0].label, '密碼\nT1'); assert.equal(t.edges[0].color, '#e03131');
+  assert.equal(t.table.rows.length, 3);
+  assert.deepEqual(t.alerts, ['T2「外洩」還沒有對策', '「結果」跨過信任邊界，但沒有列威脅']);
+});
+test('tables: gaps are worked out by the program', () => {
+  const d = T('decisionTable', '條件\n會員 | 是 | 是 | -\n滿千 | 是 | 否 | 是\n動作\n免運 | ✓ | ✗ | ✗');
+  assert.equal(d.alerts.length, 2);
+  assert.ok(d.alerts[0].includes('會員＝否，滿千＝否') && d.alerts[1].includes('規則 1 和規則 3'));
+  assert.equal(T('decisionTable', '條件\n會員 | 是 | 否\n動作\n免運 | ✓ | ✗').alerts.length, 0);
+  assert.deepEqual(T('coverageMap', '功能 | 單元 | E2E\n登入 | ✓ | ✗\n匯出 | ✗ | ✗').alerts, ['「登入」缺少：E2E', '「匯出」完全沒有測試']);
+  const a = T('accessMatrix', '| 功能 | 管理員 | 訪客 |\n|---|---|---|\n| 刪除 | ✓ | |\n| 看 | ✓ | 只限公開 |');
+  assert.deepEqual(a.rows.map((r) => r.map((c) => c.t)), [['功能', '管理員', '訪客'], ['刪除', '✓', '✗'], ['看', '✓', '只限公開']]);
+  assert.ok(a.alerts[0].startsWith('訪客 有沒寫明'));
+  assert.deepEqual(T('journeyMap', '階段 | 找 | 買\n情緒 | 4 開心 | 很煩').rows[1].mood, [{ v: 4, t: '開心' }, { v: 2, t: '很煩' }]);
+});
+test('GitHub Actions workflow → jobs, needs, matrix, environment', async () => {
+  const g = importFile(fx('ci.yml')), n = (t) => g.nodes.find((x) => x.text === t);
+  assert.deepEqual(n('觸發').attrs, ['推送：分支 main', 'PR', '排程：cron 0 3 * * *'].map((x) => n('觸發').attrs.find((y) => y.replace(/\n/g, '') === x.replace(/\n/g, '')) || x));
+  assert.deepEqual(pairs(g), ['lint>deploy', 'test>deploy', '觸發>lint', '觸發>test'].sort());
+  assert.ok(n('test').attrs.some((a) => a.includes('node = 20, 22')) && n('deploy').attrs.some((a) => a.includes('環境：production')));
+  assert.ok(g.alerts.some((a) => a.includes('some/action@main')));
+  const r = await draw(file('ci'), g);
+  assert.deepEqual([r.nodes, r.warnings], [4, []]);
+});
+test('a longer name stretches the whole symbol', async () => {
+  const p = file('sym');
+  await draw(p, 'LR x\nAPI > 庫:db');
+  const w = () => Math.max(...live(p).filter((e) => e.type === 'line').map((e) => e.width)), before = w();
+  edit(p, '庫', '非常非常非常非常非常長的資料庫名稱');
+  assert.ok(w() > before * 1.5);
 });
 test('commas inside a name do not split it', () => {
   const names = (src) => parse(src).nodes.map((n) => n.text);

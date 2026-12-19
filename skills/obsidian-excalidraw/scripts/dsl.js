@@ -3,17 +3,18 @@
 'use strict';
 const ST = require('./styles.json');
 
-const ALIAS = { db: 'datastore', ext: 'external', ok: 'success', warn: 'warning' };
+const ALIAS = { db: 'datastore', ext: 'external', ok: 'success', warn: 'warning', database: 'datastore', storage: 'datastore', cache: 'datastore', bucket: 'datastore', user: 'actor', person: 'actor', client: 'ui', frontend: 'ui', app: 'ui', api: 'service', server: 'service', broker: 'queue', topic: 'queue', error: 'warning' };
 const DIR = { LR: 'LR', RL: 'LR', TB: 'TB', TD: 'TB', BT: 'TB' };
 const ARROW = /\s*(?:-->|->|→|＞|>)(?!\s*=)\s*/; // not >=
-const HEAD = /^(LR|TB|AUTO|graph|flowchart|er|erDiagram|sequenceDiagram|classDiagram(?:-v2)?|objectDiagram|profileDiagram|stateDiagram(?:-v2)?)(?=\s|$)/;
+const HEAD = /^(LR|TB|AUTO|graph|flowchart|er|erDiagram|sequenceDiagram|classDiagram(?:-v2)?|objectDiagram|profileDiagram|stateDiagram(?:-v2)?|(?:usecase|activity|component|deployment|package|composite|communication|overview|c4|dfd|threat|trust)Diagram|accessMatrix|decisionTable|coverageMap|journeyMap)(?=\s|$)/;
 
 // Look inferred from the words when no :style is given
 const STORE = /資料庫|PostgreSQL|MySQL|MariaDB|MongoDB|DynamoDB/i, CACHE = /Redis|快取|Memcached/i;
 const VERB = /^(不?寫|查|更新|讀|存|刪|連|備份|清|同步|先|再|等|快取.)|後.{0,4}(查|寫|讀|更新|刪)|(查詢|寫入|更新|讀取)$|過期/;
+const USER = /^(使用者|用戶|客戶|顧客|客人|訪客)$/;
 function lookOf(text, { isFirst, isLast, steps }) {
   if (/[？?]$/.test(text)) return 'decision';
-  if (/^(使用者|用戶|客戶|顧客|客人|訪客)$/.test(text)) return 'actor';
+  if (USER.test(text)) return 'actor';
   if (/失敗|錯誤|異常|告警|警告|警報|回滾|逾時|拒絕|鎖定|退回|失效|清[除掉]登入|登出|死信/.test(text)) return 'warning';
   if (isLast && /完成|成功|結案|上線|首頁|回傳/.test(text)) return 'success';
   if (steps && isFirst) return 'start';
@@ -35,9 +36,8 @@ function graph() {
     if (!n) { n = { id: 'n' + nodes.size, text: key.replace(/\\n/g, '\n'), style: null, group: null }; nodes.set(key, n); }
     if (o.text) n.text = o.text.replace(/\\n|<br\s*\/?>/g, '\n');
     if (o.style) {
-      const s = ALIAS[o.style] || o.style;
-      if (!ST[s] || s.startsWith('_')) throw new Error(`未知樣式「${o.style}」`);
-      n.style = s;
+      const s = ST[o.style] ? o.style : ALIAS[o.style] || o.style;
+      if (ST[s] && !s.startsWith('_')) n.style = s; // an unknown style is dropped; the look is then read from the name
     }
     if (o.group && !n.group) n.group = o.group;
     return n;
@@ -48,7 +48,12 @@ function graph() {
     // the same line repeated (models do this when they restate a path) is one arrow
     if (!g.tables) { const seen = new Set(); g.edges = g.edges.filter((e) => { const k = `${e.from}>${e.to}|${e.label || ''}|${!!e.dashed}|${e.startHead || ''}${e.endHead || ''}`; return !seen.has(k) && seen.add(k); }); }
     const outs = new Set(g.edges.map((e) => e.from)), ins = new Set(g.edges.map((e) => e.to));
+    // 驗證帳密 >|對了| … >|錯了| …: a decision even without the ？
+    const COND = /^(是|否|有|沒|無|對|錯|成功|失敗|通過|不|未|正常|異常|超過|過期|有效|無效|符合|足夠)/;
+    for (const n of g.nodes) if (!n.style && !/[？?]$/.test(n.text)) { const o = g.edges.filter((e) => e.from === n.id); if (o.length > 1 && o.every((e) => e.label && !e.dashed) && o.filter((e) => COND.test(e.label)).length > 1) n.style = 'decision'; }
     const steps = g.nodes.some((n) => n.style === 'decision' || (!n.style && /[？?]$/.test(n.text))); // a process, not a system map
+    if (g.finish) { g.finish(g); delete g.finish; return g; } // typed diagrams choose their own looks
+    for (const n of g.nodes) if (n.style === 'ui' && USER.test(n.text)) n.style = 'actor'; // a person, not a screen
     for (const n of g.nodes) if (!n.style) n.style = lookOf(n.text, { isFirst: !ins.has(n.id), isLast: !outs.has(n.id), steps });
     // a branch that only leads to a failure step is a failure too: 測試失敗 → 通知開發者
     const FAIL = /失敗|異常|失效|錯誤|逾時|不相容|不通過|未通過/;
@@ -72,17 +77,21 @@ function split(s, re) {
   return masked.split(re).map((p) => p.replace(/\u0001(\d+)\u0002/g, (_, i) => `|${labels[i]}|`));
 }
 
-function parseNative(src) {
-  const { g, node, done } = graph();
+// t (typed diagrams, see graphs.js): { kind, dir, alias, finish } — also allows `name:type { … }`, `name:type | tech | text`,
+// `^>` (inherits) and `o>` (provides)
+function parseNative(src, t0) {
+  const { g, node, done, nodes } = graph();
+  if (t0) Object.assign(g, { kind: t0.kind, dir: t0.dir, finish: t0.finish });
   const stack = [];
   const ref = (raw) => {
     const m = raw.trim().match(/^(.+):([a-z]+)$/);
-    return node(m ? m[1] : raw, { style: m && m[2], group: stack[stack.length - 1] });
+    return node(m ? m[1] : raw, { style: m && ((t0 && t0.alias[m[2]]) || m[2]), group: stack[stack.length - 1] });
   };
   // `A > { B, C } > D`: braces without a name next to an arrow are just a list
   src = src.replace(/~>\s*\|([^|\n]*)\|/g, '>|\u0003$1|').replace(/~>/g, '>|\u0003|'); // dashed arrow
+  if (t0) src = src.replace(/(\^|\so)>\s*(?:\|([^|\n]*)\|)?/g, (_, k, l) => `>|${k === '^' ? '\u0004' : '\u0005'}${l || ''}|`);
   const flat = src.replace(/((?:-->|->|→|＞|>)\s*(?:\|[^|\n]*\|)?[ \t]*)\{([^{}\n]*)\}/g, '$1$2').replace(/^([ \t]*)\{([^{}\n]*)\}(?=\s*(?:-->|->|→|＞|>))/gm, '$1$2');
-  const toks = lines(flat.replace(/([{}])/g, '\n$1\n'));
+  const toks = lines(flat.replace(/([{}])/g, '\n$1\n')).map((l) => l.replace(/^,\s*|\s*,$/g, '')).filter(Boolean); // `g { a }, b`
   for (let i = 0; i < toks.length; i++) {
     const t = toks[i];
     if (t === '}') { if (!stack.length) throw new Error('多了一個 }'); stack.pop(); continue; }
@@ -90,7 +99,8 @@ function parseNative(src) {
     if (t === '{') throw new Error('{ 前面要有群組名稱');
     if (toks[i + 1] === '{') {
       const id = 'g' + g.groups.length;
-      g.groups.push({ id, label: t, parent: stack[stack.length - 1] || null });
+      const ty = t0 && t.match(/^(.+?):([a-z]+)$/);
+      g.groups.push({ id, label: ty ? ty[1] : t, parent: stack[stack.length - 1] || null, ...(ty ? { type: ty[2] } : {}) });
       stack.push(id); i++; continue;
     }
     const note = t.match(/^#(!)?\s*(.+)$/);
@@ -98,11 +108,15 @@ function parseNative(src) {
     const h = t.match(/^(LR|TB|AUTO)(?:\s+(.*))?$/);
     if (h) { g.dir = h[1]; g.title = h[2] || g.title; continue; }
     const parts = split(t, ARROW);
+    if (t0 && parts.length === 1 && t.includes('|')) { const [name, ...more] = t.split('|').map((x) => x.trim()); ref(name).detail = more; continue; }
+    // Mermaid habit `A > B: label`, when B is a name already on the drawing
+    const tail = parts.length > 1 && !parts[parts.length - 1].startsWith('|') && parts[parts.length - 1].match(/^(.*\S):\s+(.+)$/);
+    if (tail && nodes.has(tail[1])) parts[parts.length - 1] = `|${tail[2]}|${tail[1]}`;
     let prev = null;
     for (const p of parts) {
       const m = p.match(/^\|([^|]*)\|\s*([\s\S]*)$/);
       const ns = (m ? m[2] : p).split(/,(?![^「（(]*[」）)])/).map(ref); // a full-width ， or a comma in brackets is part of the name
-      if (prev) for (const a of prev) for (const b of ns) g.edges.push({ from: a.id, to: b.id, label: (m && m[1].replace('\u0003', '').trim()) || undefined, dashed: !!m && m[1].startsWith('\u0003') });
+      if (prev) for (const a of prev) for (const b of ns) g.edges.push({ from: a.id, to: b.id, label: (m && m[1].replace(/[\u0003-\u0005]/g, '').trim()) || undefined, dashed: !!m && m[1].startsWith('\u0003'), ...(m && /^[\u0004\u0005]/.test(m[1]) ? { rel: m[1][0] === '\u0004' ? 'inherit' : 'provide' } : {}) });
       prev = ns;
     }
   }
@@ -208,6 +222,8 @@ function parseBody(src) {
   if (first && /^er/.test(first[1])) return parseEr(src);
   if (first && /^seq/.test(first[1])) return require('./sequence').parseSequence(src);
   if (first && /^state/.test(first[1])) return require('./uml').parseState(src);
+  if (first && require('./graphs').TYPED[first[1]]) return require('./graphs').parseTyped(src, first[1]);
+  if (first && /^(accessMatrix|decisionTable|coverageMap|journeyMap)$/.test(first[1])) return require('./matrix').parseMatrix(src, first[1]);
   if (first && /Diagram/.test(first[1])) return require('./uml').parseClass(src);
   return parseNative(src);
 }
@@ -222,4 +238,4 @@ function isDsl(src) {
   return ls.some((l) => split(l, ARROW).length > 1) && ls.every((l) => split(l, ARROW).length > 1 || /[{}]/.test(l) || !/[，,]/.test(l) || src.includes('{'));
 }
 
-Object.assign(module.exports, { parse, isDsl, erGraph, graph, lines });
+Object.assign(module.exports, { parse, isDsl, erGraph, graph, lines, parseNative });

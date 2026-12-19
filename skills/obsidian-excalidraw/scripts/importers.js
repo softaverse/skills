@@ -106,7 +106,8 @@ function fromPrisma(src, title) {
 const KIND = [[/postgres|mysql|mariadb|mongo|redis|valkey|elastic|opensearch|clickhouse|qdrant|minio|memcached|cassandra|mssql|influx/i, 'datastore'], [/kafka|rabbit|nats|redpanda|zookeeper|activemq/i, 'queue'], [/nginx|traefik|caddy|haproxy|envoy|kong/i, 'system']];
 function fromCompose(src, title) {
   const doc = require('yaml').parse(src, { merge: true });
-  if (!doc || !doc.services) throw new Error('這個 YAML 沒有 services，目前只支援 docker-compose');
+  if (doc && doc.jobs && (doc.on !== undefined || doc[true] !== undefined)) return require('./workflow').fromWorkflow(doc, title);
+  if (!doc || !doc.services) throw new Error('看不懂這個 YAML，目前支援 docker-compose 和 GitHub Actions workflow');
   const names = Object.keys(doc.services);
   if (!names.length) throw new Error('沒有任何 service');
   const g = { kind: 'flow', dir: 'LR', title: doc.name || title, groups: [], edges: [], nodes: [], notes: [], alerts: [] };
@@ -156,6 +157,11 @@ const isTs = (p) => /\.tsx?$/.test(p) || (fs.existsSync(p) && fs.statSync(p).isD
 const canImport = (p) => !!EXT[path.extname(p).toLowerCase()] || isTs(p);
 function importFile(p) {
   const base = path.basename(p);
+  if (/\.github(\/workflows)?\/?$/.test(p)) { // a folder of workflows: one drawing each, so the user picks
+    const dir = /workflows\/?$/.test(p) ? p : path.join(p, 'workflows'), all = fs.readdirSync(dir).filter((f) => /\.ya?ml$/.test(f));
+    if (all.length !== 1) throw new Error(`一次畫一個 workflow，請指定檔名：${all.slice(0, 12).join('、')}`);
+    return importFile(path.join(dir, all[0]));
+  }
   if (isTs(p)) { const t = require('./typescript'); return t.fromTypescript(t.tsFiles(p), base); }
   return EXT[path.extname(p).toLowerCase()](fs.readFileSync(p, 'utf8'), base);
 }

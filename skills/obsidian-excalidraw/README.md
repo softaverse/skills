@@ -1,6 +1,6 @@
 # Obsidian Excalidraw
 
-把需求、流程、架構、資料模型和計畫畫成 Obsidian 裡的手繪風 Excalidraw 圖（`.excalidraw.md`）——流程圖、泳道圖、分層架構、循序圖、狀態圖、ER 圖、樹狀圖、時間軸、表格——自動排版，用真的 Excalidraw 算圖檢查結果，修改時保留你手畫的部分。
+把需求、流程、架構、資料模型和計畫畫成 Obsidian 裡的手繪風 Excalidraw 圖（`.excalidraw.md`）——流程圖、泳道圖、分層架構、14 種 UML 圖裡的 13 種、C4、資料流圖、威脅模型、ER 圖、權限矩陣、決策表、使用者旅程圖、樹狀圖、時間軸、表格——自動排版，用真的 Excalidraw 算圖檢查結果，修改時保留你手畫的部分。
 
 [softaverse/skills](../../README.md) 收錄的 skill 之一。English version below.
 
@@ -88,6 +88,10 @@ npx playwright install chromium
 | 「幫我畫循序圖／狀態圖，…」 | 主 AI 先問失敗、逾時、重試這類缺口，再畫；加上「直接畫」就跳過 |
 | 「畫類別圖／物件圖／設定檔圖／ER 圖，…」 | 直接畫，通常 3–5 秒 |
 | 「把 `src/order` 畫成類別圖」 | 程式直接讀 TypeScript 的 class、interface、enum，不用 AI，一張最多 25 個類別 |
+| 「把 `.github/workflows/ci.yml` 畫成圖」 | 程式直接讀 GitHub Actions workflow，畫出觸發條件、job、步驟、`needs` 順序、matrix、條件和環境，不用 AI。一次一個檔案 |
+| 「畫使用案例圖／活動圖／元件圖／部署圖／套件圖／複合結構圖／通訊圖／互動概觀圖，…」 | 用各自的 UML 符號直接畫，通常 3–5 秒。活動圖和互動概觀圖有判斷時會先問 |
+| 「畫 C4 圖／資料流圖／威脅模型／信任邊界圖，…」 | 直接畫。自動編號，並列出沒寫的資料、協定、驗證方式和對策 |
+| 「畫權限矩陣／決策表／測試覆蓋圖／使用者旅程圖，…」 | 直接畫成上色的表格，並列出缺口（例如決策表沒有規則處理的組合） |
 | 「剛才那張圖，結帳付款改成線上付款」 | 修改圖上的文字 |
 
 同一個對話裡，第一次要提到圖檔路徑，之後會沿用同一張。新內容加在現有內容下方，每次寫入前都會備份。
@@ -111,7 +115,7 @@ npx skills remove obsidian-excalidraw
 <details>
 <summary><strong>English</strong></summary>
 
-Turns requirements, processes, architectures, data models, and plans into hand-drawn Excalidraw diagrams inside Obsidian (`.excalidraw.md`) — flowcharts, swimlanes, layered architecture, sequence, state, ER, trees, timelines, tables — with automatic layout, a real Excalidraw render to check the result, and safe edits that keep whatever you drew by hand.
+Turns requirements, processes, architectures, data models, and plans into hand-drawn Excalidraw diagrams inside Obsidian (`.excalidraw.md`) — flowcharts, swimlanes, layered architecture, 13 of the 14 UML types, C4, data flow, threat models, ER, authorization matrices, decision tables, user journeys, trees, timelines, tables — with automatic layout, a real Excalidraw render to check the result, and safe edits that keep whatever you drew by hand.
 
 Part of [softaverse/skills](../../README.md).
 
@@ -199,6 +203,10 @@ Add this under `hooks` in `~/.claude/settings.json` (if you already have `UserPr
 | 「幫我畫循序圖／狀態圖，…」 (sequence / state diagram) | The main model asks about failures, timeouts and retries first, then draws; 「直接畫」 skips that |
 | 「畫類別圖／物件圖／設定檔圖／ER 圖，…」 (class / object / profile / ER) | Drawn right away, usually 3–5 s |
 | 「把 `src/order` 畫成類別圖」 (class diagram of a folder) | Local code reads the TypeScript classes, interfaces and enums, no AI, up to 25 per drawing |
+| 「把 `.github/workflows/ci.yml` 畫成圖」 (draw this workflow) | Local code reads the GitHub Actions workflow: triggers, jobs, steps, `needs` order, matrix, conditions and environments, no AI. One file at a time |
+| 「畫使用案例圖／活動圖／元件圖／部署圖／套件圖／複合結構圖／通訊圖／互動概觀圖，…」 (use case / activity / component / deployment / package / composite structure / communication / interaction overview) | Drawn right away with their own UML symbols, usually 3–5 s. Activity and interaction overview diagrams with decisions ask first |
+| 「畫 C4 圖／資料流圖／威脅模型／信任邊界圖，…」 (C4 / data flow / threat model / trust boundary) | Drawn right away, numbered, with a list of missing data names, protocols, authentication and mitigations |
+| 「畫權限矩陣／決策表／測試覆蓋圖／使用者旅程圖，…」 (authorization matrix / decision table / test coverage / user journey) | Drawn right away as a coloured table, with the gaps listed (such as combinations no decision rule covers) |
 | 「剛才那張圖，結帳付款改成線上付款」 (rename a label) | Changes the text in the drawing |
 
 Mention the drawing's path once per conversation; later requests reuse it. New content goes below what is already there, and every write makes a backup first.

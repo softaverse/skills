@@ -8,7 +8,7 @@ let input;
 try { input = JSON.parse(fs.readFileSync(0, 'utf8')); } catch { process.exit(0); }
 const prompt = String(input.prompt || '').trim();
 const { DIR, SOCK } = require('./socket');
-const session = String(input.session_id || 'none').replace(/[^\w-]/g, '');
+const session = String(input.session_id || '').replace(/[^\w-]/g, '') || 'none';
 
 const print = (o) => process.stdout.write(JSON.stringify(o));
 const block = (reason) => print({ decision: 'block', reason });
@@ -26,7 +26,7 @@ function mentionsDrawing(s) {
   if (s.startsWith('/') && !/\.excalidraw\.md/.test(s)) return false; // slash command
   if (s.length > 2000) return false; // long pastes need the main model
   const t = s.replace(/[計動漫企繪壁油]畫|畫[面質素廊家]/g, '');
-  return /畫|\.excalidraw|(流程|架構|關係|相依|ER|循序|序列|類別|物件|狀態|設定檔|回應)\s*圖|[張個上]圖|圖[上裡中]/i.test(t);
+  return /畫|\.excalidraw|(流程|架構|關係|相依|ER|循序|序列|類別|物件|狀態|設定檔|回應|使用案例|用例|活動|概觀|元件|部署|套件|複合結構|通訊|資料流|信任邊界|旅程|覆蓋)\s*圖|\bC4\b|權限矩陣|決策表|威脅模型|[張個上]圖|圖[上裡中]/i.test(t);
 }
 
 if (!mentionsDrawing(prompt)) pass();

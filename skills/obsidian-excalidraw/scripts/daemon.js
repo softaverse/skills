@@ -12,7 +12,7 @@ const { load } = require('./lib');
 const { draw, edit, flat, backEdges } = require('./draw');
 const { parse, isDsl } = require('./dsl');
 const { importFile, canImport } = require('./importers');
-const { kindOf, TYPES } = require('./prompts');
+const { kindOf, ownTitle, TYPES } = require('./prompts');
 
 const IDLE_MS = 30 * 60e3, AI_MS = 25e3;
 fs.mkdirSync(DIR, { recursive: true, mode: 0o700 });
@@ -24,6 +24,14 @@ const save = () => fs.writeFileSync(STATE, JSON.stringify(state), { mode: 0o600 
 // ---------------------------------------------------------------- plain language → short syntax (one small model call)
 
 const MODEL = process.env.OBSIDIAN_EXCALIDRAW_MODEL || 'sonnet';
+
+// "ASK" with a bullet list under it → one "ASK …" per line
+const oneLineAsks = (a) => a.replace(/^ASK[:：]?[ \t]*((?:\n+[ \t]*[-•*\d][^\n]*)+)/gm, (_, l) => l.trim().split(/\n+/).map((x) => 'ASK ' + x.replace(/^\s*(?:[-•*]|\d+[.、)])\s*/, '')).join('\n')).replace(/^ASK[:：]?\s*$/gm, '').trim();
+// Remarks after the drawing are not part of it: questions become ASK lines, the rest goes.
+function noProse(a) {
+  const parts = oneLineAsks(a).split(/\n\s*\n/);
+  return [parts[0], ...parts.slice(1).flatMap((p) => (/[>{}|=]|^(ASK|EDIT|#)/m.test(p) || !/[。，？?；]/.test(p) ? [p] : /[？?]\s*$/.test(p) ? ['ASK ' + p.trim().replace(/\n/g, ' ')] : []))].join('\n');
+}
 
 function model(text, system) {
   return new Promise((resolve, reject) => {
@@ -37,7 +45,7 @@ function model(text, system) {
         if (Array.isArray(j)) j = j.filter((x) => x.type === 'result').pop();
         if (j.is_error) throw new Error(j.result);
         const u = j.usage;
-        resolve({ answer: j.result.replace(/```\w*\n?/g, '').trim(), tokens: u.input_tokens + (u.cache_creation_input_tokens || 0) + (u.cache_read_input_tokens || 0) + u.output_tokens });
+        resolve({ answer: noProse(j.result.replace(/```\w*\n?/g, '').trim()), tokens: u.input_tokens + (u.cache_creation_input_tokens || 0) + (u.cache_read_input_tokens || 0) + u.output_tokens });
       } catch (e) { reject(e); }
     });
   });
@@ -50,14 +58,21 @@ function verify(answer, text, type) {
   if (/^EDIT /.test(answer)) { if (!edits(answer).length) throw new Error('empty edit'); return; }
   if (!type.start.test(answer)) throw new Error('not a drawing');
   const g = parse(drawingOf(answer)), linked = new Set(g.edges.flatMap((e) => [e.from, e.to]));
-  if (g.kind === 'flow' || g.kind === 'state') { if (!g.edges.length || g.nodes.some((n) => !linked.has(n.id) && !g.groups.some((x) => linked.has(x.id) && x.id === n.group))) throw new Error('orphan'); }
+  if (/^(flow|state|activity|overview|communication|dfd|threat)$/.test(g.kind)) { if (!g.edges.length || g.nodes.some((n) => !linked.has(n.id) && !g.groups.some((x) => linked.has(x.id) && x.id === n.group))) throw new Error('orphan'); }
+  if (g.rows ? g.rows.length < 2 : !g.nodes.length) throw new Error('empty');
   for (const n of g.nodes.filter((x) => x.style === 'decision')) {
     const out = g.edges.filter((e) => e.from === n.id);
     // only a "yes" branch is fine (the description did not say what happens otherwise); only a "no" means one was lost
-    if (!out.length || out.some((e) => !e.label) || (out.length === 1 && /^(否|不|沒|未|失敗|錯)/.test(out[0].label))) throw new Error('lost branch');
+    if (!out.length || out.some((e) => !e.label) || (out.length === 1 && /^\[?(否|不|沒|未|失敗|錯)/.test(out[0].label))) throw new Error('lost branch');
+  }
+  // pieces that do not touch, without groups that say they are separate: usually one thing under two names
+  if (g.kind === 'flow' && !g.groups.length) {
+    const seen = new Set([g.nodes[0].id]);
+    for (let grew = true; grew;) { grew = false; for (const e of g.edges) if (seen.has(e.from) !== seen.has(e.to)) { seen.add(e.from); seen.add(e.to); grew = true; } }
+    if (seen.size < g.nodes.length) throw new Error('lost link');
   }
   // every English term of the request has to show up: the cheapest reliable sign of a dropped detail
-  const lost = terms(text).filter((w) => !answer.toLowerCase().includes(w));
+  const lost = terms(text).filter((w) => !drawingOf(answer).toLowerCase().includes(w));
   if (lost.length) throw new Error('lost ' + lost.join(', '));
 }
 const terms = (t) => [...new Set((t.replace(/（圖上文字：[\s\S]*$/, '').match(/[A-Za-z][\w-]+/g) || []).map((w) => w.toLowerCase()))];
@@ -68,8 +83,9 @@ function doubtsOf(answer, text) {
   const g = parse(drawingOf(answer)), out = [];
   if (g.kind === 'sequence') return [...g.edges.filter((e, i) => !e.reply && !e.async && e.from !== e.to && !g.edges.slice(i + 1).some((r) => r.reply && r.from === e.to)).map((e) => `「${e.to.text.replace(/\n/g, '')}」收到「${e.text.replace(/\n/g, ' ')}」之後沒有回應`), ...asks];
   if (g.kind === 'state') return [...g.nodes.filter((n) => n.text && n.style !== 'note' && !g.edges.some((e) => e.from === n.id)).map((n) => `「${n.text}」之後沒有下一步，它是終點嗎？`), ...asks];
+  if (!/^(flow|activity|overview)$/.test(g.kind)) return asks;
   for (const n of g.nodes) {
-    const next = g.edges.filter((e) => e.from === n.id);
+    const next = g.edges.filter((e) => e.from === n.id && !(g.nodes.find((x) => x.id === e.to) || {}).size);
     if (n.style === 'decision' && next.length === 1) out.push(`「${n.text}」只說了「${next[0].label}」，其他情況呢？`);
     if (!next.length && /^(重新|重試|重打|重送|再)/.test(n.text)) out.push(`「${n.text}」之後接到哪裡？`);
   }
@@ -100,12 +116,13 @@ async function understand(text, type) {
   let fallback = null, draft = '';
   const key = crypto.createHash('sha256').update(MODEL + type.system + text).digest('hex');
   if (state.cache[key]) return { answer: state.cache[key], tokens: 0 };
-  let tokens = 0;
+  let tokens = 0, hint = '';
   for (let i = 0; i < 2; i++) {
-    const r = await model(text, type.system);
+    const r = await model(text + hint, type.system);
+    r.answer = ownTitle(r.answer, text, Object.keys(TYPES).find((k) => TYPES[k] === type));
     draft = r.answer;
     tokens += r.tokens;
-    try { verify(r.answer, text, type); } catch (e) { if (/^lost (?!branch)/.test(e.message)) fallback = fallback || r.answer; if (i === 0 || !fallback) continue; r.answer = fallback; }
+    try { verify(r.answer, text, type); } catch (e) { if (e.message === 'lost link') hint = '（上次畫成互不相連的幾段：同一個東西只能有一個名稱，要連在一起）'; else if (e.message.startsWith('lost ') && e.message !== 'lost branch') hint = `（圖上一定要出現這些字：${e.message.slice(5)}）`; if (/^lost (?!branch)/.test(e.message)) fallback = fallback || r.answer; if (i === 0 || !fallback) continue; r.answer = fallback; }
     state.cache[key] = r.answer;
     const keys = Object.keys(state.cache);
     if (keys.length > 500) delete state.cache[keys[0]];
@@ -213,6 +230,7 @@ const server = net.createServer({ allowHalfOpen: true }, (s) => {
     s.end(JSON.stringify(r));
   });
 });
+module.exports = { noProse };
 const listen = () => server.listen(SOCK, () => { fs.chmodSync(SOCK, 0o600); touch(); });
 server.on('error', () => {
   // socket exists: another daemon won the race, or a stale file from a crash
@@ -220,4 +238,4 @@ server.on('error', () => {
   c.on('connect', () => process.exit(0));
   c.on('error', () => { try { fs.unlinkSync(SOCK); } catch { /* gone */ } listen(); });
 });
-listen();
+if (require.main === module) listen();

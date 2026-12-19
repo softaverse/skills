@@ -4,6 +4,22 @@
 
 // Type named in the request. LATER = types without a fast path yet: straight to the main model, no small-model call.
 const KINDS = [
+  ['usecase', /使用案例|用例圖|use ?case/i],
+  ['activity', /活動圖|activity diagram/i],
+  ['overview', /互動概[觀述]圖|interaction overview/i],
+  ['component', /元件圖|組件圖|component diagram/i],
+  ['deployment', /部署圖|deployment diagram/i],
+  ['package', /套件圖|package diagram/i],
+  ['composite', /複合結構圖|composite structure/i],
+  ['communication', /通訊圖|協作圖|communication diagram/i],
+  ['c4', /\bC4\b/i],
+  ['threat', /威脅(模型|建模|分析)|threat model|STRIDE/i],
+  ['trust', /信任(邊界|區)|trust boundar/i],
+  ['dfd', /資料流(程|向)?圖|\bDFD\b|data ?flow diagram/i],
+  ['access', /權限(矩陣|表|對照|圖)|access matrix|\bRBAC\b.{0,3}(矩陣|表)/i],
+  ['decision', /決策表|decision table/i],
+  ['coverage', /覆蓋(圖|表|矩陣|率圖)|coverage (map|matrix)/i],
+  ['journey', /旅程圖|體驗地圖|journey map/i],
   ['sequence', /循序圖|序列圖|順序圖|sequence|請求.{0,3}回應.{0,2}圖|request.{0,3}response/i],
   ['object', /物件圖|object diagram/i],
   ['profile', /設定檔圖|profile diagram/i],
@@ -11,7 +27,7 @@ const KINDS = [
   ['state', /狀態(機|圖|轉換|轉移|流轉|變化)|state (machine|diagram)/i],
   ['er', /\bERD?\s*圖|\bERD\b|實體關係|資料表.{0,3}(關係|關聯|結構)|資料庫(結構|關聯)/i],
 ];
-const LATER = /泳道|BPMN|心智圖|甘特|時序圖|時間軸|使用案例圖|用例圖|權限矩陣|決策表|線框圖|wireframe|故事板|測試金字塔|旅程圖|覆蓋圖|泳道圖|圓餅圖|長條圖|折線圖/i;
+const LATER = /泳道|BPMN|心智圖|甘特|時序圖|時間軸|線框圖|wireframe|故事板|測試金字塔|泳道圖|圓餅圖|長條圖|折線圖/i;
 const kindOf = (text) => (LATER.test(text) ? 'later' : (KINDS.find(([, re]) => re.test(text)) || ['flow'])[0]);
 
 const KEEP = '直接輸出，不要解釋。保留原文的用詞、條件和每個步驟，沒說的不要加。';
@@ -47,7 +63,7 @@ AUTO 庫存系統
 
 ${EDIT}
 
-只有一個流程就不用分區。${ASK}
+只有一個流程就不用分區。同一個東西只用一個名稱，關係寫在箭頭上，例如 feature >|合到| develop。${ASK}
 ${PASS}`;
 
 const SEQUENCE = `把要求改寫成 Mermaid sequenceDiagram，${KEEP}
@@ -201,8 +217,16 @@ ${PASS}`;
 const FLOW_SYNTAX = '語法：第一行 AUTO 標題；A > B 箭頭；A > B, C 分岔；>|字| 箭頭上的字；~> 虛線（非同步）；？結尾是判斷；名稱 { 換行 } 是分區；「#! 字」是風險提醒。';
 const MERMAID = (t, more = '') => `語法：Mermaid ${t}，第二行寫「title 標題」，「#! 字」是風險提醒。${more}`;
 // start: what a valid answer begins with. ask: the main model looks for gaps before drawing.
+// A request without a title sometimes gets the title of the example; name the diagram type instead.
+const NAMES = { flow: '流程圖', sequence: '循序圖', class: '類別圖', object: '物件圖', profile: '設定檔圖', state: '狀態圖', er: 'ER 圖', usecase: '使用案例圖', activity: '活動圖', overview: '互動概觀圖', component: '元件圖', deployment: '部署圖', package: '套件圖', composite: '複合結構圖', communication: '通訊圖', c4: 'C4 圖', dfd: '資料流圖', threat: '威脅模型', trust: '信任邊界圖', access: '權限矩陣', decision: '決策表', coverage: '測試覆蓋圖', journey: '使用者旅程圖' };
+const TITLE = /^(AUTO|LR|TB|er LR|er TB|er|title|\w+(?:Diagram|Matrix|Table|Map))[ \t]+(\S.*)$/gm;
+function ownTitle(answer, text, kind) {
+  const sample = new Set([...module.exports.TYPES[kind].system.matchAll(TITLE)].map((m) => m[2].trim()));
+  return answer.replace(TITLE, (l, head, t) => (sample.has(t.trim()) && !text.includes(t.trim().slice(0, 2)) ? `${head} ${NAMES[kind]}` : l));
+}
+
 module.exports = {
-  kindOf,
+  kindOf, ownTitle, NAMES,
   TYPES: {
     flow: { system: FLOW, start: /^(LR|TB|AUTO)\s/, syntax: FLOW_SYNTAX },
     sequence: { system: SEQUENCE, start: /^sequenceDiagram\b/, ask: true, syntax: MERMAID('sequenceDiagram', '同步用 ->>，回應用 -->>，非同步用 -)，分支用 alt／else／end。'), look: '回應失敗、逾時或重送時誰處理、重試上限、同一個請求送兩次、非同步通知失敗怎麼辦、每個呼叫有沒有回應' },
@@ -210,6 +234,7 @@ module.exports = {
     object: { system: OBJECT, start: /^objectDiagram\b/, syntax: '語法：第一行 objectDiagram，第二行 title 標題，object 名稱 : 類別 { 屬性 = 值 }，關係同 Mermaid classDiagram。' },
     profile: { system: PROFILE, start: /^profileDiagram\b/, syntax: '語法：第一行 profileDiagram，第二行 title 標題，其他同 Mermaid classDiagram，用 <<metaclass>> 和 <<stereotype>>，Class <|-- Entity。' },
     state: { system: STATE, start: /^stateDiagram(-v2)?\b/, ask: true, syntax: MERMAID('stateDiagram-v2', '事件寫在箭頭上，條件寫成 [條件]。'), look: '卡住不動的狀態、逾時、能不能取消或退回、重試上限、兩個事件同時發生、哪些是終點' },
+    ...require('./prompts-more')({ KEEP, EDIT, PASS, ASK }),
     er: { system: ER, start: /^er\b/, syntax: '語法：第一行 er LR 標題，資料表(id PK, 欄位, 外鍵 FK>表.id UQ)。' },
   },
 };

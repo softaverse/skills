@@ -15,6 +15,9 @@ const { parse } = require('./dsl');
 
 const { Scene, measure, wrap, intersects, contains } = L;
 const SEQ = require('./sequence');
+const { symbolOf, symbolSize, drawSymbol, drawGroup, PAD, TAB } = require('./symbols');
+const { drawTable } = require('./matrix');
+const isMatrix = (g) => !!g.rows;
 const FIELD_FS = 16, HEAD_H = 40;
 
 // ---------------------------------------------------------------- sizes
@@ -36,6 +39,7 @@ function sizeOf(n) {
     const t = measure(fieldText(n), FIELD_FS), h = measure(n.text, 20);
     return { w: Math.max(t.w + 32, h.w + 40, 160), h: HEAD_H + (n.fields.length ? t.h + 20 : 0) };
   }
+  if (symbolOf(n) || n.rich) return symbolSize(n);
   n.text = wrap(n.text, n.style === 'decision' ? 9 : 13);
   const s = Scene.autoSize(n.text, 20, ST[n.style].shape || 'rectangle');
   return { w: Math.max(s.w, 120), h: Math.max(s.h, 60) };
@@ -75,13 +79,19 @@ async function layoutElk(g) {
   if (!elk) { const ELK = require('elkjs/lib/elk.bundled.js'); elk = new ELK(); }
   const back = backEdges(g);
   // spacing is not inherited by nested containers, so every container gets it
-  const sp = { 'elk.spacing.nodeNode': '50', 'elk.layered.spacing.nodeNodeBetweenLayers': '80', 'elk.spacing.edgeNode': '30', 'elk.spacing.edgeEdge': '20', 'elk.spacing.nodeSelfLoop': '30', 'elk.layered.spacing.edgeNodeBetweenLayers': '30', 'elk.layered.nodePlacement.strategy': 'NETWORK_SIMPLEX', ...(g.cards || g.kind === 'state' ? { 'elk.layered.spacing.edgeEdgeBetweenLayers': '28' } : {}), ...(g.cards ? { 'elk.spacing.portPort': '34', 'elk.spacing.nodeNode': '60' } : {}) };
-  const used = new Set(g.nodes.map((n) => n.group));
+  const sp = { 'elk.spacing.nodeNode': '50', 'elk.layered.spacing.nodeNodeBetweenLayers': '80', 'elk.spacing.edgeNode': '30', 'elk.spacing.edgeEdge': '20', 'elk.spacing.nodeSelfLoop': '30', 'elk.layered.spacing.edgeNodeBetweenLayers': '30', 'elk.layered.nodePlacement.strategy': 'NETWORK_SIMPLEX', ...(g.cards || g.kind !== 'flow' && !g.tables ? { 'elk.layered.spacing.edgeEdgeBetweenLayers': '28' } : {}), ...(g.cards ? { 'elk.spacing.portPort': '34', 'elk.spacing.nodeNode': '60' } : {}) };
+  const used = new Set([...g.nodes.map((n) => n.group), ...g.edges.flatMap((e) => [e.from, e.to])]);
   const alive = (x) => used.has(x.id) || g.groups.some((c) => c.parent === x.id && alive(c));
   g.groups = g.groups.filter(alive);
+  const size = (t, fs) => { const z = measure(t, fs); return { width: z.w, height: z.h }; };
+  const box = (x) => {
+    const p = [...(PAD[x.look] || [50, 35, 30, 35])], ports = g.nodes.filter((n) => n.style === 'port' && n.group === x.id), min = measure(x.label, 20).w + 50;
+    if (ports.length) p[1] = p[3] = Math.max(60, ...ports.map((n) => measure(n.text, 14).w + 45)); // port names sit inside the frame
+    return { layoutOptions: { ...sp, 'elk.padding': `[top=${p[0]},left=${p[1]},bottom=${p[2]},right=${p[3]}]`, 'elk.nodeSize.constraints': 'MINIMUM_SIZE', 'elk.nodeSize.minimum': `(${min},90)`, 'elk.spacing.portPort': '40' }, ports: ports.map((n) => ({ id: n.id, width: 16, height: 16, layoutOptions: { 'elk.port.borderOffset': '-8' } })) };
+  };
   const kids = (pid) => [
-    ...g.groups.filter((x) => x.parent === pid).map((x) => ({ id: x.id, layoutOptions: { ...sp, 'elk.padding': '[top=50,left=35,bottom=30,right=35]' }, children: kids(x.id) })),
-    ...g.nodes.filter((n) => (n.group || null) === pid).map((n) => ({ id: n.id, width: n.w, height: n.h })),
+    ...g.groups.filter((x) => x.parent === pid).map((x) => ({ id: x.id, ...box(x), children: kids(x.id) })),
+    ...g.nodes.filter((n) => (n.group || null) === pid && n.style !== 'port').map((n) => ({ id: n.id, width: n.w, height: n.h, ...(n.style === 'interface' ? { labels: [{ text: n.text, ...size(n.text, 16) }], layoutOptions: { 'elk.nodeLabels.placement': '[H_CENTER, V_BOTTOM, OUTSIDE]' } } : {}) })),
   ];
   const r = await elk.layout({
     id: 'root',
@@ -93,7 +103,7 @@ async function layoutElk(g) {
     }),
   });
   const pos = {}, es = {};
-  (function walk(c) { for (const e of c.edges || []) es[e.id] = e; for (const x of c.children || []) { pos[x.id] = x; walk(x); } })(r);
+  (function walk(c) { for (const e of c.edges || []) es[e.id] = e; for (const x of c.children || []) { pos[x.id] = x; for (const q of x.ports || []) pos[q.id] = q; walk(x); } })(r);
   for (const x of [...g.nodes, ...g.groups]) { const p = pos[x.id]; Object.assign(x, { x: p.x, y: p.y, w: p.width, h: p.height }); }
   g.edges.forEach((e, i) => {
     const s = es['e' + i].sections[0];
@@ -111,6 +121,8 @@ const segs = (p) => p.slice(1).map((b, i) => [p[i], b]);
 
 // Layout engines end edges on the bounding box; move the end onto the real outline.
 function snap(n, p, q, orthogonal) {
+  if (n.style === 'port') return [q[0] < n.x + n.w / 2 ? n.x : n.x + n.w, p[1]];
+  if (n.style === 'package' && Math.abs(p[1] - n.y) < 2 && p[0] > n.x + Math.min(60, n.w / 2)) return [p[0], n.y + TAB]; // beside the tab
   const sh = shapeOf(n);
   if (sh === 'rectangle') return p;
   const cx = n.x + n.w / 2, cy = n.y + n.h / 2, a = n.w / 2, b = n.h / 2;
@@ -152,7 +164,7 @@ const labelBox = (e) => { const z = labelSize(e), q = e.beside ? [e.beside.x + z
 const labelAt = (p) => { const k = p.length >> 1; return p.length % 2 ? p[k] : [(p[k - 1][0] + p[k][0]) / 2, (p[k - 1][1] + p[k][1]) / 2]; };
 function labelHit(g, e, [mx, my]) {
   const z = labelSize(e), b = { x: mx - z.w / 2 - 4, y: my - z.h / 2 - 2, w: z.w + 8, h: z.h + 4 };
-  return g.nodes.some((n) => intersects(b, n)) || g.groups.some((x) => intersects(b, x) && !contains(x, b)) || g.edges.some((o) => o !== e && (segs(o.pts).some((s) => segHits(s, b)) || (o.label && intersects(b, labelBox(o)))));
+  return g.nodes.some((n) => intersects(b, n) || (n.lab && intersects(b, n.lab))) || g.groups.some((x) => intersects(b, x) && !contains(x, b)) || g.edges.some((o) => o !== e && (segs(o.pts).some((s) => segHits(s, b)) || (o.label && intersects(b, labelBox(o)))));
 }
 // Choose the free spot nearest the middle of the path and make it the path's middle point.
 function placeLabel(g, e) {
@@ -177,6 +189,13 @@ function placeLabel(g, e) {
   e.pts = [...left, ...(diff > 0 ? between(left[left.length - 1], best.q, diff) : []), best.q, ...(diff < 0 ? between(best.q, right[0], -diff) : []), ...right];
 }
 
+// Slide a container's name along its top edge to where no arrow runs through it
+function titleSpot(g, x) {
+  if (!x.label || x.look === 'class') return;
+  const z = measure(x.label, 18), free = (lx) => !g.edges.some((e) => segs(e.pts).some((s) => segHits(s, { x: x.x + lx + 4, y: x.y, w: z.w + 16, h: 34 }, 0)));
+  for (let lx = 0; lx + z.w + 30 < x.w; lx += 20) if (free(lx)) { x.lx = lx; return; }
+}
+
 // UML multiplicities sit beside the line, next to the class they count
 function placeCards(g, e) {
   const p = e.pts, k = p.length - 1;
@@ -196,14 +215,15 @@ function placeCards(g, e) {
 
 function check(g) {
   if (g.kind === 'sequence') return SEQ.checkSequence(g);
+  if (isMatrix(g)) return {};
   const r = { overlap: 0, through: 0, cross: 0, label: 0, detached: 0 };
   const N = g.nodes, by = Object.fromEntries([...N, ...g.groups].map((n) => [n.id, n]));
   N.forEach((a, i) => N.slice(i + 1).forEach((b) => { if (intersects(a, b)) r.overlap++; }));
   g.edges.forEach((e, i) => {
     const s = segs(e.pts);
     for (const n of N) if (n.id !== e.from && n.id !== e.to && s.some((x) => segHits(x, n))) r.through++;
-    if (offOutline(by[e.from], e.pts[0]) > 6) r.detached++;
-    if (offOutline(by[e.to], e.pts[e.pts.length - 1]) > 6) r.detached++;
+    if (offOutline(by[e.from], e.pts[0]) > (by[e.from].style === 'package' ? TAB + 1 : 6)) r.detached++;
+    if (offOutline(by[e.to], e.pts[e.pts.length - 1]) > (by[e.to].style === 'package' ? TAB + 1 : 6)) r.detached++;
     if (e.label) { const b = labelBox(e); if (labelHit(g, e, [b.x + b.w / 2, b.y + b.h / 2])) r.label++; }
     r.label += (e.cards || []).filter((c) => c.hit).length;
     for (const f of g.edges.slice(i + 1)) if (s.some((x) => segs(f.pts).some((y) => crosses(...x, ...y)))) r.cross++;
@@ -221,12 +241,13 @@ function build(S, g, ox, oy) {
   const orthogonal = g.engine === 'elk';
   const fid = S.frame(g.title || '圖', ox, oy, 10, 10).id, els = {};
   if (g.kind === 'sequence') { const z = SEQ.buildSequence(S, g, ox, oy, fid); footer(S, g, fid, ox + z.left, oy + z.bottom + 40); return; }
+  if (isMatrix(g)) { const z = drawTable(S, g.rows, g.em, ox, oy, fid); footer(S, g, fid, ox, oy + z.H + 40); return; }
   for (const x of g.groups) {
-    els[x.id] = S.box(null, ox + x.x, oy + x.y, x.w, x.h, { ...ST.group, ...(x.solid ? { dashed: false, stroke: '#1971c2' } : {}), frameId: fid });
-    if (x.label) S.text(x.label, ox + x.x + 12, oy + x.y + 10, { fontSize: 18, color: '#495057', frameId: fid });
+    els[x.id] = drawGroup(S, g, x, ox + x.x, oy + x.y, fid);
   }
   for (const n of g.nodes) {
     const x = ox + n.x, y = oy + n.y;
+    if (symbolOf(n) || n.rich) { els[n.id] = drawSymbol(S, n, x, y, fid); continue; }
     if (n.attrs) { els[n.id] = card(S, n, x, y, g.kind, fid); continue; }
     if (n.style === 'final') {
       els[n.id] = S.box(null, x, y, n.w, n.h, { ...ST.final, frameId: fid });
@@ -245,7 +266,7 @@ function build(S, g, ox, oy) {
     const p = e.pts.map((q) => [ox + q[0], oy + q[1]]);
     const ar = S.arrow(els[e.from], els[e.to], {
       label: e.beside ? undefined : e.label, fromPoint: p[0], toPoint: p[p.length - 1], via: p.slice(1, -1), route: orthogonal ? 'orthogonal' : undefined, frameId: fid,
-      dashed: e.dashed, color: e.dashed && g.kind === 'flow' ? '#d9480f' : undefined,
+      dashed: e.dashed, color: e.color || (e.dashed && g.kind === 'flow' ? '#d9480f' : undefined),
       ...('startHead' in e ? { startArrowhead: e.startHead, endArrowhead: e.endHead } : {}),
       ...(e.toCard ? { startArrowhead: HEADS[e.fromCard], endArrowhead: HEADS[e.toCard] } : {}),
     });
@@ -256,7 +277,10 @@ function build(S, g, ox, oy) {
   }
   // legend and findings under the drawing
   const all = [...g.nodes, ...g.groups, ...g.edges.flatMap((e) => e.pts.map(([x, y]) => ({ x, y, w: 0, h: 0 })))];
-  footer(S, g, fid, ox + Math.min(...all.map((b) => b.x)), oy + Math.max(...all.map((b) => b.y + b.h)) + 50);
+  const left = ox + Math.min(...all.map((b) => b.x));
+  let low = oy + Math.max(...all.map((b) => b.y + b.h), ...g.nodes.filter((n) => n.lab).map((n) => n.lab.y + n.lab.h)) + 50;
+  if (g.table) low += drawTable(S, g.table.rows, g.table.em, left, low, fid).H + 40;
+  footer(S, g, fid, left, low);
 }
 function footer(S, g, fid, x, y) {
   for (const [head, list, style] of [['圖例', [...(g.notes || []), ...legend(g)], 'note'], ['注意', g.alerts || [], 'warning']]) {
@@ -268,7 +292,7 @@ function footer(S, g, fid, x, y) {
   S.fitFrame(S.byId(fid), 40);
 }
 // Class, object or state with compartments: outline, title bar, then one block per compartment, moving as one.
-const HEAD_BG = [[/interface|介面/i, '#f3f0ff'], [/abstract|抽象/i, '#f1f3f5'], [/enum|列舉/i, '#fff4e6'], [/metaclass/i, '#f1f3f5'], [/stereotype/i, '#fff0f6'], [/external|外部/i, '#f8f9fa']];
+const HEAD_BG = [[/interface|介面/i, '#f3f0ff'], [/abstract|抽象/i, '#f1f3f5'], [/enum|列舉/i, '#fff4e6'], [/metaclass/i, '#f1f3f5'], [/stereotype/i, '#fff0f6'], [/external|外部/i, '#f8f9fa'], [/・部署$/, '#ffe3e3'], [/可重用/, '#f3f0ff']];
 function card(S, n, x, y, kind, frameId) {
   const at = S.els.length, o = { stroke: n.round ? ST[n.style].stroke : '#495057', square: !n.round, frameId }, hh = cardHead(n), color = o.stroke;
   const box = S.box(null, x, y, n.w, n.h, { ...o, bg: n.round ? ST[n.style].bg : '#ffffff' });
@@ -325,19 +349,35 @@ const open = (file) => {
 
 const CARD_TEXT = { one: '1', zero_one: '0..1', many: '1..N', zero_many: 'N' };
 async function layoutGraph(g) {
+  await arrange(g);
+  // dagre sometimes runs an arrow through a box; ELK routes around them
+  if (g.engine === 'dagre') {
+    const bad = (c) => c.through + c.overlap + c.label + c.detached, c = check(g);
+    if (bad(c)) { const h = await arrange({ ...g, nodes: g.nodes.map((n) => ({ ...n })), edges: g.edges.map((e) => ({ ...e })), engine: 'elk' }); if (bad(check(h)) < bad(c)) Object.assign(g, h); }
+  }
+  return g;
+}
+async function arrange(g) {
   if (g.tables) for (const e of g.edges) e.label = [e.label, `${CARD_TEXT[e.fromCard]} : ${CARD_TEXT[e.toCard]}`].filter(Boolean).join('\n');
   if (g.kind === 'sequence') return SEQ.layoutSequence(g);
-  if (g.cards) for (const e of g.edges) if (e.label) e.label = wrap(e.label, 12);
+  if (isMatrix(g)) return g;
+  if (g.cards || !/^(flow|er|state)$/.test(g.kind)) for (const e of g.edges) if (e.label && !e.msgs) e.label = wrap(e.label, 12);
   for (const n of g.nodes) Object.assign(n, { lr: g.dir === 'LR' }, sizeOf(n));
   // dagre is quicker to load; nested groups and tables need ELK (hierarchy, right-angle routing)
-  g.engine = g.groups.length || g.tables || g.cards || g.kind === 'state' ? 'elk' : 'dagre';
+  g.engine = g.engine || (g.groups.length || g.tables || g.cards || g.kind !== 'flow' ? 'elk' : 'dagre');
   if (g.engine === 'elk') await layoutElk(g); else layoutDagre(g);
   const by = Object.fromEntries([...g.nodes, ...g.groups].map((n) => [n.id, n]));
+  for (const n of g.nodes) { // names next to the shape instead of inside it
+    if (n.style === 'interface') { const z = measure(n.text, 16); n.lab = { x: n.x + n.w / 2 - z.w / 2, y: n.y + n.h + 6, ...z }; }
+    if (n.style === 'port') { const z = measure(n.text, 14), left = n.x + 8 < by[n.group].x + by[n.group].w / 2; n.lab = { x: left ? n.x + 22 : n.x - 6 - z.w, y: n.y - 14, ...z }; }
+  }
   for (const e of g.edges) {
     const p = e.pts, k = p.length - 1, a = snap(by[e.from], p[0], p[1], g.engine === 'elk'), b = snap(by[e.to], p[k], p[k - 1], g.engine === 'elk');
     p[0] = a; p[k] = b;
   }
+  for (const x of g.groups) titleSpot(g, x);
   if (g.engine === 'elk') for (const e of g.edges) if (e.label && !e.beside) placeLabel(g, e);
+  require('./graphs').pointMessages(g);
   for (const e of g.edges) placeCards(g, e);
   return g;
 }
@@ -352,7 +392,7 @@ async function draw(file, source) {
   ensureTextSection(doc);
   const backup = commit(doc, file);
   checks.overflow = S.warnings.length;
-  return { nodes: g.nodes.filter((n) => n.text).length, edges: g.edges.length, title: g.title, unit: g.unit, checks, warnings: warnings(checks), backup };
+  return { nodes: isMatrix(g) ? g.size[0] : g.nodes.filter((n) => n.text).length + (g.kind === 'deployment' || g.kind === 'package' ? g.groups.length : 0), edges: isMatrix(g) ? g.size[1] : g.edges.length, title: g.title, unit: g.unit, checks, warnings: warnings(checks), backup };
 }
 
 // labels may have been wrapped when drawn
@@ -368,7 +408,12 @@ function edit(file, from, to) {
   S.setText(t, to);
   if (c && c.type !== 'arrow') {
     const z = Scene.autoSize(to, t.fontSize, c.type);
-    if (z.w > c.width || z.h > c.height) S.resize(c, { w: Math.max(z.w, c.width), h: Math.max(z.h, c.height) });
+    if (z.w > c.width || z.h > c.height) {
+      const fx = Math.max(1, z.w / c.width), fy = Math.max(1, z.h / c.height), { x, y } = c, gid = (c.groupIds || []).find((i) => i.startsWith('sym-'));
+      S.resize(c, { w: c.width * fx, h: c.height * fy });
+      // a symbol's lines grow with its box
+      if (gid) for (const e of S.live()) if (e !== c && e !== t && e.groupIds.includes(gid)) { e.x = x + (e.x - x) * fx; e.y = y + (e.y - y) * fy; if (e.type !== 'text') { e.width *= fx; e.height *= fy; } if (e.points) e.points = e.points.map((q) => [q[0] * fx, q[1] * fy]); S.bump(e); }
+    }
   }
   ensureTextSection(doc);
   return { edited: true, warnings: [], backup: commit(doc, file) };

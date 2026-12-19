@@ -1,6 +1,6 @@
 ---
 name: obsidian-excalidraw
-description: Turn requirements, processes, system architecture, data models, interactions, state changes, plans or any structured idea into a hand-drawn Excalidraw diagram inside Obsidian (.excalidraw.md) — flowcharts, swimlanes, layered architecture, sequence diagrams, state machines, ER diagrams, trees/mind maps, timelines, tables — with automatic layout, a real Excalidraw render to check the result, and safe edits that preserve whatever the user drew themselves. Use it whenever the user wants something visualised in Obsidian/Excalidraw, wants a new .excalidraw.md drawing, or wants an existing Excalidraw drawing extended, corrected or restyled — including casual asks like「畫成圖」「畫到 excalidraw」「把這個流程／架構畫出來」「補一張圖」「圖上改成…」. Not for Mermaid code blocks in plain markdown notes (use draw-mermaid-diagrams-for-obsidian for that).
+description: Turn requirements, processes, system architecture, data models, interactions, state changes, plans or any structured idea into a hand-drawn Excalidraw diagram inside Obsidian (.excalidraw.md) — flowcharts, swimlanes, layered architecture, UML, C4, data flow, threat models, ER diagrams, authorization matrices, decision tables, user journeys, trees/mind maps, timelines, tables — with automatic layout, a real Excalidraw render to check the result, and safe edits that preserve whatever the user drew themselves. Use it whenever the user wants something visualised in Obsidian/Excalidraw, wants a new .excalidraw.md drawing, or wants an existing Excalidraw drawing extended, corrected or restyled — including casual asks like「畫成圖」「畫到 excalidraw」「把這個流程／架構畫出來」「補一張圖」「圖上改成…」. Not for Mermaid code blocks in plain markdown notes (use draw-mermaid-diagrams-for-obsidian for that).
 ---
 
 # Obsidian Excalidraw
@@ -9,7 +9,7 @@ You decide **what** to draw; scripts do layout, checks, backup and file format. 
 JSON. Reply in the user's language. `<skill-dir>` = the folder holding this file.
 First run only: `cd <skill-dir> && PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD=1 npm install`.
 
-## Fast path — flowcharts, architecture, sequence, class, object, profile, state, ER
+## Fast path — flowcharts, architecture, UML (except timing), ER, C4, data flow, threat model, matrices
 
 One command, no work files, no preview:
 
@@ -34,9 +34,12 @@ D
   Activation bars, the relation legend and red error replies are added for you.
 - Object diagram: `objectDiagram`, then `object o1 : Order {` / `total = 980` / `}`; relations as in `classDiagram`.
 - Profile diagram: `profileDiagram`, classes marked `<<metaclass>>` / `<<stereotype>>`, `Class <|-- Entity`.
+- **Use case, activity, component, deployment, package, composite structure, communication, interaction overview, C4,
+  data flow, threat model, trust boundary, authorization matrix, decision table, test coverage map, user journey**: read
+  `references/typed-diagrams.md` for the first line and one example of each. Never draw these as a plain flowchart.
 - ER: first line `er LR title`, then `orders(id PK, user_id FK>users.id, total int)` — FKs become crow's feet.
 - **The source already exists? Do not retype it**: `draw.js "<file>" schema.sql` (or `.prisma`,
-  `docker-compose.yml`, a `.ts` file or a folder of them → class diagram, up to 25 classes).
+  `docker-compose.yml`, a GitHub Actions workflow `.yml`, a `.ts` file or a folder of them → class diagram, up to 25 classes).
 - Rename a label: `draw.js "<file>" --edit "old" "new"`.
 
 A missing file is created; otherwise the drawing goes below what is there. The result is one line. `checks clean`
@@ -44,7 +47,7 @@ A missing file is created; otherwise the drawing goes below what is there. The r
 change direction or split the drawing, and run again. Preview only if the user asks or a warning stays:
 `node <skill-dir>/scripts/preview.js "<file>" --out <scratch>/p.png --all`, then read the PNG.
 
-**Before drawing a process with decisions, a sequence or a state machine**, look for gaps that would change the picture: what happens on failure or
+**Before drawing a process or activity with decisions, a sequence or a state machine**, look for gaps that would change the picture: what happens on failure or
 timeout, retry limits, two things happening at once, where each branch ends. Ask them in one go (AskUserQuestion, at
 most 4, concrete options, recommended first, say what each adds to the drawing), then draw with the answers. Skip
 this when there is no real gap or the user says 「直接畫」/「不用問」. Keep the user's own wording and every step. Over ~20 nodes, split into several
