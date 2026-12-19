@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // One-shot drawing: short syntax / Mermaid / source file → layout → checks → backup → write → verify.
 //
-//   node draw.js "<file.excalidraw.md>" [schema.sql|schema.prisma|docker-compose.yml] < diagram.txt
+//   node draw.js "<file.excalidraw.md>" [schema.sql|schema.prisma|docker-compose.yml|src/module|x.ts] < diagram.txt
 //   node draw.js "<file.excalidraw.md>" --edit "old text" "new text"
 //
 // Creates the file if it does not exist; otherwise draws below the current content.
@@ -13,7 +13,8 @@ const L = require('./lib');
 const ST = require('./styles.json');
 const { parse } = require('./dsl');
 
-const { Scene, measure, intersects, contains } = L;
+const { Scene, measure, wrap, intersects, contains } = L;
+const SEQ = require('./sequence');
 const FIELD_FS = 16, HEAD_H = 40;
 
 // ---------------------------------------------------------------- sizes
@@ -22,22 +23,15 @@ const fieldText = (n) => n.fields.map((f) => {
   const flags = [f.pk && 'PK', f.fk && 'FK', f.uq && !f.pk && 'UQ'].filter(Boolean).join(',');
   return `${flags ? flags + ' ' : ''}${f.name}${f.type ? ' : ' + f.type : ''}${f.ref ? ' → ' + f.ref : ''}${f.def !== undefined ? ' = ' + f.def : ''}`;
 }).join('\n');
-// Long names wrap at a space or between CJK characters, so boxes stay compact (a wide diamond is mostly empty).
-function wrap(text, em) {
-  return text.split('\n').map((line) => {
-    const words = line.match(/[\x21-\x7e]+\s*|[^\x21-\x7e\s]\s*|\s+/g) || [], width = (s) => measure(s.trimEnd(), 1000).w / 1000;
-    const total = width(line), rows = Math.ceil(total / em);
-    if (rows < 2) return line;
-    const limit = Math.max(total / rows + 1, 4), out = [''];
-    for (const w of words) {
-      if (out[out.length - 1] && width(out[out.length - 1] + w) > limit && !/^[？?，。、）)]/.test(w)) out.push('');
-      out[out.length - 1] += w;
-    }
-    for (let i = 0; i < out.length - 1; i++) { const m = out[i].match(/[（(「]\s*$/); if (m) { out[i] = out[i].slice(0, m.index); out[i + 1] = m[0].trim() + out[i + 1]; } } // no bracket left hanging
-    return out.map((r) => r.trim()).join('\n');
-  }).join('\n');
-}
+const CARD_FS = 16, stereoOf = (n) => (n.stereo ? `«${n.stereo}»` : '');
+const cardParts = (n) => [n.attrs, n.ops || []].filter((x) => x.length).map((x) => x.join('\n'));
+const cardHead = (n) => (n.stereo ? 60 : HEAD_H);
 function sizeOf(n) {
+  if (n.size) return n.size === 'bar' ? { w: n.lr ? 10 : 110, h: n.lr ? 110 : 10 } : { w: n.size, h: n.size };
+  if (n.attrs) {
+    const z = cardParts(n).map((t) => measure(t, CARD_FS));
+    return { w: Math.max(measure(n.text, 20).w + 40, measure(stereoOf(n), 14).w + 40, 150, ...z.map((x) => x.w + 32)), h: cardHead(n) + z.reduce((s, x) => s + x.h + 20, 0) };
+  }
   if (n.fields) {
     const t = measure(fieldText(n), FIELD_FS), h = measure(n.text, 20);
     return { w: Math.max(t.w + 32, h.w + 40, 160), h: HEAD_H + (n.fields.length ? t.h + 20 : 0) };
@@ -81,7 +75,7 @@ async function layoutElk(g) {
   if (!elk) { const ELK = require('elkjs/lib/elk.bundled.js'); elk = new ELK(); }
   const back = backEdges(g);
   // spacing is not inherited by nested containers, so every container gets it
-  const sp = { 'elk.spacing.nodeNode': '50', 'elk.layered.spacing.nodeNodeBetweenLayers': '80', 'elk.spacing.edgeNode': '30', 'elk.spacing.edgeEdge': '20', 'elk.layered.spacing.edgeNodeBetweenLayers': '30', 'elk.layered.nodePlacement.strategy': 'NETWORK_SIMPLEX' };
+  const sp = { 'elk.spacing.nodeNode': '50', 'elk.layered.spacing.nodeNodeBetweenLayers': '80', 'elk.spacing.edgeNode': '30', 'elk.spacing.edgeEdge': '20', 'elk.spacing.nodeSelfLoop': '30', 'elk.layered.spacing.edgeNodeBetweenLayers': '30', 'elk.layered.nodePlacement.strategy': 'NETWORK_SIMPLEX', ...(g.cards || g.kind === 'state' ? { 'elk.layered.spacing.edgeEdgeBetweenLayers': '28' } : {}), ...(g.cards ? { 'elk.spacing.portPort': '34', 'elk.spacing.nodeNode': '60' } : {}) };
   const used = new Set(g.nodes.map((n) => n.group));
   const alive = (x) => used.has(x.id) || g.groups.some((c) => c.parent === x.id && alive(c));
   g.groups = g.groups.filter(alive);
@@ -95,7 +89,7 @@ async function layoutElk(g) {
     children: kids(null),
     edges: g.edges.map((e, i) => {
       const l = labelSize(e), [a, b] = back.has(i) ? [e.to, e.from] : [e.from, e.to];
-      return { id: 'e' + i, sources: [a], targets: [b], labels: e.label ? [{ text: e.label, width: l.w + 8, height: l.h + 4, layoutOptions: { 'elk.edgeLabels.inline': 'true' } }] : [] };
+      return { id: 'e' + i, sources: [a], targets: [b], labels: e.label ? [{ text: e.label, width: l.w + 8, height: l.h + 4, layoutOptions: { 'elk.edgeLabels.inline': String(a !== b) } }] : [] };
     }),
   });
   const pos = {}, es = {};
@@ -105,12 +99,14 @@ async function layoutElk(g) {
     const s = es['e' + i].sections[0];
     e.pts = [s.startPoint, ...(s.bendPoints || []), s.endPoint].map((p) => [p.x, p.y]);
     if (back.has(i)) e.pts.reverse();
+    const l = es['e' + i].labels;
+    if (e.from === e.to && e.label) e.beside = { x: l[0].x + 4, y: l[0].y + 2 };
   });
 }
 
 // ---------------------------------------------------------------- geometry
 
-const shapeOf = (n) => (n.fields ? 'rectangle' : ST[n.style].shape || 'rectangle');
+const shapeOf = (n) => (n.fields || n.attrs || !n.style ? 'rectangle' : ST[n.style].shape || 'rectangle');
 const segs = (p) => p.slice(1).map((b, i) => [p[i], b]);
 
 // Layout engines end edges on the bounding box; move the end onto the real outline.
@@ -152,10 +148,11 @@ function segHits([a, b], r, m = 3) {
 }
 
 // Excalidraw centres a label on the middle point (odd count) or the middle segment (even count).
+const labelBox = (e) => { const z = labelSize(e), q = e.beside ? [e.beside.x + z.w / 2, e.beside.y + z.h / 2] : labelAt(e.pts); return { x: q[0] - z.w / 2, y: q[1] - z.h / 2, w: z.w, h: z.h }; };
 const labelAt = (p) => { const k = p.length >> 1; return p.length % 2 ? p[k] : [(p[k - 1][0] + p[k][0]) / 2, (p[k - 1][1] + p[k][1]) / 2]; };
 function labelHit(g, e, [mx, my]) {
   const z = labelSize(e), b = { x: mx - z.w / 2 - 4, y: my - z.h / 2 - 2, w: z.w + 8, h: z.h + 4 };
-  return g.nodes.some((n) => intersects(b, n)) || g.groups.some((x) => intersects(b, x) && !contains(x, b)) || g.edges.some((o) => o !== e && segs(o.pts).some((s) => segHits(s, b)));
+  return g.nodes.some((n) => intersects(b, n)) || g.groups.some((x) => intersects(b, x) && !contains(x, b)) || g.edges.some((o) => o !== e && (segs(o.pts).some((s) => segHits(s, b)) || (o.label && intersects(b, labelBox(o)))));
 }
 // Choose the free spot nearest the middle of the path and make it the path's middle point.
 function placeLabel(g, e) {
@@ -180,16 +177,35 @@ function placeLabel(g, e) {
   e.pts = [...left, ...(diff > 0 ? between(left[left.length - 1], best.q, diff) : []), best.q, ...(diff < 0 ? between(best.q, right[0], -diff) : []), ...right];
 }
 
+// UML multiplicities sit beside the line, next to the class they count
+function placeCards(g, e) {
+  const p = e.pts, k = p.length - 1;
+  e.cards = [];
+  for (const [text, a, b, head] of [[e.cardFrom, p[0], p[1], e.startHead], [e.cardTo, p[k], p[k - 1], e.endHead]]) {
+    if (!text) continue;
+    const z = measure(text, 14), vert = Math.abs(a[0] - b[0]) < 1, d = vert ? Math.sign(b[1] - a[1]) : Math.sign(b[0] - a[0]);
+    const lab = e.label && labelSize(e), m = lab && labelAt(p), busy = [...(lab ? [{ x: m[0] - lab.w / 2, y: m[1] - lab.h / 2, ...lab }] : []), ...g.edges.flatMap((o) => o.cards || [])];
+    const spots = [1, -1].flatMap((s) => [head ? 20 : 6, 4, 34].map((off) => (vert
+      ? { x: a[0] + (s > 0 ? 8 : -8 - z.w), y: d > 0 ? a[1] + off : a[1] - off - z.h }
+      : { x: d > 0 ? a[0] + off : a[0] - off - z.w, y: a[1] + (s > 0 ? -z.h - 4 : 4) })));
+    const cost = (c) => { const b2 = { ...c, w: z.w, h: z.h }; return g.nodes.filter((n) => intersects(b2, n)).length + busy.filter((n) => intersects(b2, n)).length + g.edges.filter((o) => segs(o.pts).some((s) => segHits(s, b2, 0))).length; };
+    const best = spots.map((c) => [cost(c), c]).sort((x, y) => x[0] - y[0])[0];
+    e.cards.push({ text, ...best[1], w: z.w, h: z.h, hit: best[0] > 0 });
+  }
+}
+
 function check(g) {
+  if (g.kind === 'sequence') return SEQ.checkSequence(g);
   const r = { overlap: 0, through: 0, cross: 0, label: 0, detached: 0 };
-  const N = g.nodes, by = Object.fromEntries(N.map((n) => [n.id, n]));
+  const N = g.nodes, by = Object.fromEntries([...N, ...g.groups].map((n) => [n.id, n]));
   N.forEach((a, i) => N.slice(i + 1).forEach((b) => { if (intersects(a, b)) r.overlap++; }));
   g.edges.forEach((e, i) => {
     const s = segs(e.pts);
     for (const n of N) if (n.id !== e.from && n.id !== e.to && s.some((x) => segHits(x, n))) r.through++;
     if (offOutline(by[e.from], e.pts[0]) > 6) r.detached++;
     if (offOutline(by[e.to], e.pts[e.pts.length - 1]) > 6) r.detached++;
-    if (e.label && labelHit(g, e, labelAt(e.pts))) r.label++;
+    if (e.label) { const b = labelBox(e); if (labelHit(g, e, [b.x + b.w / 2, b.y + b.h / 2])) r.label++; }
+    r.label += (e.cards || []).filter((c) => c.hit).length;
     for (const f of g.edges.slice(i + 1)) if (s.some((x) => segs(f.pts).some((y) => crosses(...x, ...y)))) r.cross++;
   });
   return r;
@@ -204,13 +220,20 @@ const HEADS = { one: 'crowfoot_one', zero_one: 'crowfoot_one', many: 'crowfoot_o
 function build(S, g, ox, oy) {
   const orthogonal = g.engine === 'elk';
   const fid = S.frame(g.title || '圖', ox, oy, 10, 10).id, els = {};
+  if (g.kind === 'sequence') { const z = SEQ.buildSequence(S, g, ox, oy, fid); footer(S, g, fid, ox + z.left, oy + z.bottom + 40); return; }
   for (const x of g.groups) {
-    S.box(null, ox + x.x, oy + x.y, x.w, x.h, { ...ST.group, frameId: fid });
-    S.text(x.label, ox + x.x + 12, oy + x.y + 10, { fontSize: 18, color: '#495057', frameId: fid });
+    els[x.id] = S.box(null, ox + x.x, oy + x.y, x.w, x.h, { ...ST.group, ...(x.solid ? { dashed: false, stroke: '#1971c2' } : {}), frameId: fid });
+    if (x.label) S.text(x.label, ox + x.x + 12, oy + x.y + 10, { fontSize: 18, color: '#495057', frameId: fid });
   }
   for (const n of g.nodes) {
     const x = ox + n.x, y = oy + n.y;
-    if (!n.fields) { els[n.id] = S.box(n.text, x, y, n.w, n.h, { ...ST[n.style], fontSize: 20, align: 'center', frameId: fid }); continue; }
+    if (n.attrs) { els[n.id] = card(S, n, x, y, g.kind, fid); continue; }
+    if (n.style === 'final') {
+      els[n.id] = S.box(null, x, y, n.w, n.h, { ...ST.final, frameId: fid });
+      const dot = S.box(null, x + 7, y + 7, n.w - 14, n.h - 14, { ...ST.initial, frameId: fid });
+      dot.groupIds = els[n.id].groupIds = ['end-' + dot.id]; continue;
+    }
+    if (!n.fields) { els[n.id] = S.box(n.text || null, x, y, n.w, n.h, { ...ST[n.style], fontSize: 20, align: 'center', frameId: fid }); continue; }
     // table: outline + header + field list, grouped so it moves as one
     const before = S.els.length, o = { stroke: '#495057', square: true, frameId: fid };
     els[n.id] = S.box(null, x, y, n.w, n.h, { ...o, bg: '#ffffff' });
@@ -221,17 +244,21 @@ function build(S, g, ox, oy) {
   for (const e of g.edges) {
     const p = e.pts.map((q) => [ox + q[0], oy + q[1]]);
     const ar = S.arrow(els[e.from], els[e.to], {
-      label: e.label, fromPoint: p[0], toPoint: p[p.length - 1], via: p.slice(1, -1), route: orthogonal ? 'orthogonal' : undefined, frameId: fid,
-      dashed: e.dashed, color: e.dashed ? '#d9480f' : undefined,
+      label: e.beside ? undefined : e.label, fromPoint: p[0], toPoint: p[p.length - 1], via: p.slice(1, -1), route: orthogonal ? 'orthogonal' : undefined, frameId: fid,
+      dashed: e.dashed, color: e.dashed && g.kind === 'flow' ? '#d9480f' : undefined,
+      ...('startHead' in e ? { startArrowhead: e.startHead, endArrowhead: e.endHead } : {}),
       ...(e.toCard ? { startArrowhead: HEADS[e.fromCard], endArrowhead: HEADS[e.toCard] } : {}),
     });
     if (orthogonal) ar.roundness = null;
-    if (e.label) { const q = labelAt(p), t = S.byId(ar.boundElements[0].id); t.x = q[0] - t.width / 2; t.y = q[1] - t.height / 2; }
+    if (e.beside) S.text(e.label, ox + e.beside.x, oy + e.beside.y, { fontSize: 14, frameId: fid });
+    else if (e.label) { const q = labelAt(p), t = S.byId(ar.boundElements[0].id); t.x = q[0] - t.width / 2; t.y = q[1] - t.height / 2; }
+    for (const c of e.cards || []) S.text(c.text, ox + c.x, oy + c.y, { fontSize: 14, frameId: fid });
   }
   // legend and findings under the drawing
   const all = [...g.nodes, ...g.groups, ...g.edges.flatMap((e) => e.pts.map(([x, y]) => ({ x, y, w: 0, h: 0 })))];
-  let x = ox + Math.min(...all.map((b) => b.x));
-  const y = oy + Math.max(...all.map((b) => b.y + b.h)) + 50;
+  footer(S, g, fid, ox + Math.min(...all.map((b) => b.x)), oy + Math.max(...all.map((b) => b.y + b.h)) + 50);
+}
+function footer(S, g, fid, x, y) {
   for (const [head, list, style] of [['圖例', [...(g.notes || []), ...legend(g)], 'note'], ['注意', g.alerts || [], 'warning']]) {
     if (!list.length) continue;
     const text = `${head}\n${list.map((t) => '• ' + t).join('\n')}`, z = measure(text, 16);
@@ -239,6 +266,24 @@ function build(S, g, ox, oy) {
     x += z.w + 80;
   }
   S.fitFrame(S.byId(fid), 40);
+}
+// Class, object or state with compartments: outline, title bar, then one block per compartment, moving as one.
+const HEAD_BG = [[/interface|介面/i, '#f3f0ff'], [/abstract|抽象/i, '#f1f3f5'], [/enum|列舉/i, '#fff4e6'], [/metaclass/i, '#f1f3f5'], [/stereotype/i, '#fff0f6'], [/external|外部/i, '#f8f9fa']];
+function card(S, n, x, y, kind, frameId) {
+  const at = S.els.length, o = { stroke: n.round ? ST[n.style].stroke : '#495057', square: !n.round, frameId }, hh = cardHead(n), color = o.stroke;
+  const box = S.box(null, x, y, n.w, n.h, { ...o, bg: n.round ? ST[n.style].bg : '#ffffff' });
+  if (!n.round) S.box(null, x, y, n.w, hh, { ...o, bg: (HEAD_BG.find(([re]) => re.test(n.stereo)) || [0, '#e7f5ff'])[1] });
+  const mid = (t, ty, fontSize) => { const e = S.text(t, x, ty, { fontSize, align: 'center', frameId }); e.x = x + (n.w - e.width) / 2; return e; };
+  if (n.stereo) mid(stereoOf(n), y + 6, 14);
+  const name = mid(n.text, y + hh - 33, 20);
+  if (kind === 'object') S.line([[name.x, name.y + 26], [name.x + name.width, name.y + 26]], { frameId, color: '#1e1e1e' });
+  let cy = y + hh;
+  cardParts(n).forEach((t, i) => {
+    if (i || n.round) S.line([[x, cy], [x + n.w, cy]], { color, frameId });
+    cy += S.text(t, x + 14, cy + 10, { fontSize: CARD_FS, frameId }).height + 20;
+  });
+  for (const e of S.els.slice(at)) { e.groupIds = ['card-' + box.id]; if (e.type === 'line') e.roundness = null; }
+  return box;
 }
 function legend(g) {
   const has = (s) => g.nodes.some((n) => n.style === s);
@@ -281,16 +326,19 @@ const open = (file) => {
 const CARD_TEXT = { one: '1', zero_one: '0..1', many: '1..N', zero_many: 'N' };
 async function layoutGraph(g) {
   if (g.tables) for (const e of g.edges) e.label = [e.label, `${CARD_TEXT[e.fromCard]} : ${CARD_TEXT[e.toCard]}`].filter(Boolean).join('\n');
-  for (const n of g.nodes) Object.assign(n, sizeOf(n));
+  if (g.kind === 'sequence') return SEQ.layoutSequence(g);
+  if (g.cards) for (const e of g.edges) if (e.label) e.label = wrap(e.label, 12);
+  for (const n of g.nodes) Object.assign(n, { lr: g.dir === 'LR' }, sizeOf(n));
   // dagre is quicker to load; nested groups and tables need ELK (hierarchy, right-angle routing)
-  g.engine = g.groups.length || g.tables ? 'elk' : 'dagre';
+  g.engine = g.groups.length || g.tables || g.cards || g.kind === 'state' ? 'elk' : 'dagre';
   if (g.engine === 'elk') await layoutElk(g); else layoutDagre(g);
-  const by = Object.fromEntries(g.nodes.map((n) => [n.id, n]));
+  const by = Object.fromEntries([...g.nodes, ...g.groups].map((n) => [n.id, n]));
   for (const e of g.edges) {
     const p = e.pts, k = p.length - 1, a = snap(by[e.from], p[0], p[1], g.engine === 'elk'), b = snap(by[e.to], p[k], p[k - 1], g.engine === 'elk');
     p[0] = a; p[k] = b;
   }
-  if (g.engine === 'elk') for (const e of g.edges) if (e.label) placeLabel(g, e);
+  if (g.engine === 'elk') for (const e of g.edges) if (e.label && !e.beside) placeLabel(g, e);
+  for (const e of g.edges) placeCards(g, e);
   return g;
 }
 
@@ -304,7 +352,7 @@ async function draw(file, source) {
   ensureTextSection(doc);
   const backup = commit(doc, file);
   checks.overflow = S.warnings.length;
-  return { nodes: g.nodes.length, edges: g.edges.length, title: g.title, checks, warnings: warnings(checks), backup };
+  return { nodes: g.nodes.filter((n) => n.text).length, edges: g.edges.length, title: g.title, unit: g.unit, checks, warnings: warnings(checks), backup };
 }
 
 // labels may have been wrapped when drawn

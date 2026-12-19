@@ -152,9 +152,11 @@ function fromCompose(src, title) {
 }
 
 const EXT = { '.sql': fromSql, '.prisma': fromPrisma, '.yml': fromCompose, '.yaml': fromCompose };
-const canImport = (p) => !!EXT[path.extname(p).toLowerCase()];
+const isTs = (p) => /\.tsx?$/.test(p) || (fs.existsSync(p) && fs.statSync(p).isDirectory());
+const canImport = (p) => !!EXT[path.extname(p).toLowerCase()] || isTs(p);
 function importFile(p) {
   const base = path.basename(p);
+  if (isTs(p)) { const t = require('./typescript'); return t.fromTypescript(t.tsFiles(p), base); }
   return EXT[path.extname(p).toLowerCase()](fs.readFileSync(p, 'utf8'), base);
 }
 module.exports = { importFile, canImport, fromSql, fromPrisma, fromCompose };

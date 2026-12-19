@@ -106,6 +106,22 @@ function measure(text, fontSize) {
   return { w: Math.ceil(w), h: Math.ceil(lines.length * fontSize * 1.25) };
 }
 
+// Long names wrap at a space or between CJK characters, so boxes stay compact (a wide diamond is mostly empty).
+function wrap(text, em) {
+  return text.split('\n').map((line) => {
+    const words = line.match(/[\x21-\x7e]+\s*|[^\x21-\x7e\s]\s*|\s+/g) || [], width = (s) => measure(s.trimEnd(), 1000).w / 1000;
+    const total = width(line), rows = Math.ceil(total / em);
+    if (rows < 2) return line;
+    const limit = Math.max(total / rows + 1, 4), out = [''];
+    for (const w of words) {
+      if (out[out.length - 1] && width(out[out.length - 1] + w) > limit && !/^[？?，。、）)]/.test(w)) out.push('');
+      out[out.length - 1] += w;
+    }
+    for (let i = 0; i < out.length - 1; i++) { const m = out[i].match(/[（(「]\s*$/); if (m) { out[i] = out[i].slice(0, m.index); out[i + 1] = m[0].trim() + out[i + 1]; } } // no bracket left hanging
+    return out.map((r) => r.trim()).join('\n');
+  }).join('\n');
+}
+
 function bbox(e) {
   if (e.type === 'arrow' || e.type === 'line') {
     const xs = e.points.map((p) => e.x + p[0]);
@@ -460,7 +476,7 @@ function diffScenes(oldEls, newEls) {
   return out;
 }
 
-module.exports = {
+module.exports = { wrap,
   STATE_DIR, BACKUP_DIR, SNAPSHOT_DIR, sha256, hashFile, load, create, serialize, syncTextSection, snapshotPathFor,
   measure, bbox, intersects, contains, Scene, diffScenes,
 };

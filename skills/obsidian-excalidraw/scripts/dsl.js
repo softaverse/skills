@@ -6,7 +6,7 @@ const ST = require('./styles.json');
 const ALIAS = { db: 'datastore', ext: 'external', ok: 'success', warn: 'warning' };
 const DIR = { LR: 'LR', RL: 'LR', TB: 'TB', TD: 'TB', BT: 'TB' };
 const ARROW = /\s*(?:-->|->|→|＞|>)(?!\s*=)\s*/; // not >=
-const HEAD = /^(LR|TB|AUTO|graph|flowchart|er|erDiagram)(?=\s|$)/;
+const HEAD = /^(LR|TB|AUTO|graph|flowchart|er|erDiagram|sequenceDiagram|classDiagram(?:-v2)?|objectDiagram|profileDiagram|stateDiagram(?:-v2)?)(?=\s|$)/;
 
 // Look inferred from the words when no :style is given
 const STORE = /資料庫|PostgreSQL|MySQL|MariaDB|MongoDB|DynamoDB/i, CACHE = /Redis|快取|Memcached/i;
@@ -46,7 +46,7 @@ function graph() {
     g.nodes = [...nodes.values()];
     if (!g.nodes.length) throw new Error('沒有任何節點');
     // the same line repeated (models do this when they restate a path) is one arrow
-    if (!g.tables) { const seen = new Set(); g.edges = g.edges.filter((e) => { const k = `${e.from}>${e.to}|${e.label || ''}|${!!e.dashed}`; return !seen.has(k) && seen.add(k); }); }
+    if (!g.tables) { const seen = new Set(); g.edges = g.edges.filter((e) => { const k = `${e.from}>${e.to}|${e.label || ''}|${!!e.dashed}|${e.startHead || ''}${e.endHead || ''}`; return !seen.has(k) && seen.add(k); }); }
     const outs = new Set(g.edges.map((e) => e.from)), ins = new Set(g.edges.map((e) => e.to));
     const steps = g.nodes.some((n) => n.style === 'decision' || (!n.style && /[？?]$/.test(n.text))); // a process, not a system map
     for (const n of g.nodes) if (!n.style) n.style = lookOf(n.text, { isFirst: !ins.has(n.id), isLast: !outs.has(n.id), steps });
@@ -59,6 +59,7 @@ function graph() {
     if (g.dir === 'AUTO') g.dir = steps ? 'TB' : 'LR';
     return g;
   };
+  done.nodes = () => [...nodes.values()];
   return { g, node, done, nodes };
 }
 
@@ -194,9 +195,20 @@ function erGraph() {
 }
 
 function parse(src) {
+  // Mermaid front matter: --- / title: X / ---
+  const front = src.match(/^\s*---\n([\s\S]*?)\n---\n/), title = front && (front[1].match(/^title:\s*(.+)$/m) || [])[1];
+  if (front) src = src.slice(front[0].length);
+  const g = parseBody(src);
+  if (title) g.title = title.trim();
+  return g;
+}
+function parseBody(src) {
   const first = (lines(src)[0] || '').match(HEAD);
   if (first && /^(graph|flowchart)$/.test(first[1])) return parseMermaidFlow(src);
   if (first && /^er/.test(first[1])) return parseEr(src);
+  if (first && /^seq/.test(first[1])) return require('./sequence').parseSequence(src);
+  if (first && /^state/.test(first[1])) return require('./uml').parseState(src);
+  if (first && /Diagram/.test(first[1])) return require('./uml').parseClass(src);
   return parseNative(src);
 }
 
@@ -210,4 +222,4 @@ function isDsl(src) {
   return ls.some((l) => split(l, ARROW).length > 1) && ls.every((l) => split(l, ARROW).length > 1 || /[{}]/.test(l) || !/[，,]/.test(l) || src.includes('{'));
 }
 
-module.exports = { parse, isDsl, erGraph };
+Object.assign(module.exports, { parse, isDsl, erGraph, graph, lines });

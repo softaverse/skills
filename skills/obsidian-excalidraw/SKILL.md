@@ -9,7 +9,7 @@ You decide **what** to draw; scripts do layout, checks, backup and file format. 
 JSON. Reply in the user's language. `<skill-dir>` = the folder holding this file.
 First run only: `cd <skill-dir> && PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD=1 npm install`.
 
-## Fast path — flowcharts, architecture with nested groups, state, trees, ER
+## Fast path — flowcharts, architecture, sequence, class, object, profile, state, ER
 
 One command, no work files, no preview:
 
@@ -29,9 +29,14 @@ D
 - `name { … }` is a group and nests. Ending in ？ makes a decision. `:style` sets the look
   (`actor ui service db queue ext start end success warn`); without it, starts and ends become ellipses,
   failures red, final successes green, cache steps orange, database steps teal. `\n` breaks a line.
-- Mermaid `flowchart` and `erDiagram` text also works as is.
+- Mermaid `flowchart`, `erDiagram`, `sequenceDiagram`, `classDiagram` and `stateDiagram-v2` text works as is; use it
+  for those types. Line 2 `title …` names the drawing; `# text` / `#! text` add legend and risk lines here too.
+  Activation bars, the relation legend and red error replies are added for you.
+- Object diagram: `objectDiagram`, then `object o1 : Order {` / `total = 980` / `}`; relations as in `classDiagram`.
+- Profile diagram: `profileDiagram`, classes marked `<<metaclass>>` / `<<stereotype>>`, `Class <|-- Entity`.
 - ER: first line `er LR title`, then `orders(id PK, user_id FK>users.id, total int)` — FKs become crow's feet.
-- **The source already exists? Do not retype it**: `draw.js "<file>" schema.sql` (or `.prisma`, `docker-compose.yml`).
+- **The source already exists? Do not retype it**: `draw.js "<file>" schema.sql` (or `.prisma`,
+  `docker-compose.yml`, a `.ts` file or a folder of them → class diagram, up to 25 classes).
 - Rename a label: `draw.js "<file>" --edit "old" "new"`.
 
 A missing file is created; otherwise the drawing goes below what is there. The result is one line. `checks clean`
@@ -39,7 +44,7 @@ A missing file is created; otherwise the drawing goes below what is there. The r
 change direction or split the drawing, and run again. Preview only if the user asks or a warning stays:
 `node <skill-dir>/scripts/preview.js "<file>" --out <scratch>/p.png --all`, then read the PNG.
 
-**Before drawing a process with decisions**, look for gaps that would change the picture: what happens on failure or
+**Before drawing a process with decisions, a sequence or a state machine**, look for gaps that would change the picture: what happens on failure or
 timeout, retry limits, two things happening at once, where each branch ends. Ask them in one go (AskUserQuestion, at
 most 4, concrete options, recommended first, say what each adds to the drawing), then draw with the answers. Skip
 this when there is no real gap or the user says 「直接畫」/「不用問」. Keep the user's own wording and every step. Over ~20 nodes, split into several
@@ -47,5 +52,5 @@ drawings. Report in one or two sentences, including anything you assumed.
 
 ## Everything else
 
-Read `references/spec-workflow.md` for swimlanes, layered bands, sequence diagrams, timelines, value tables,
+Read `references/spec-workflow.md` for swimlanes, layered bands, timelines, value tables,
 notes, and for changing, moving or deleting existing content.

@@ -109,6 +109,65 @@ test('a step reached only through failure branches is a failure', () => {
   const a = look('AUTO x\n測試成功？ >|失敗| 通知開發者\n測試成功？ >|成功| 相容？ >|不相容| 通知開發者\n相容？ >|相容| 快取空值 > 等快取過期 > 限流後查資料庫 > B');
   assert.deepEqual([a['通知開發者'], a['快取空值'], a['等快取過期'], a['限流後查資料庫']], ['warning', 'cacheop', 'cacheop', 'dbop']);
 });
+const names = (g) => g.nodes.map((n) => n.text).filter(Boolean);
+const heads = (g) => g.edges.map((e) => { const t = (i) => g.nodes.find((n) => n.id === i).text; return `${t(e.from)} ${e.startHead || '-'} ${e.dashed ? '..' : '--'} ${e.endHead || '-'} ${t(e.to)}`; });
+
+test('class diagram: every UML relation, either way round', () => {
+  const g = parse('classDiagram\ntitle T\nclass A {\n<<interface>>\n+x: int\n+f(a: int)$ int\n}\nA <|-- B\nC --|> A\nA <|.. D\nE ..|> A\nA "1" *-- "1..*" F : has\nG o-- A\nH --o A\nA --> I\nJ <-- A\nA ..> K\nclass L~T~');
+  assert.deepEqual(heads(g), ['A triangle_outline -- - B', 'A triangle_outline -- - C', 'A triangle_outline .. - D', 'A triangle_outline .. - E', 'A diamond -- - F', 'G diamond_outline -- - A', 'A diamond_outline -- - H', 'A - -- arrow I', 'A - -- arrow J', 'A - .. arrow K']);
+  const a = g.nodes[0];
+  assert.deepEqual([g.title, a.stereo, a.attrs, a.ops, g.edges[4].cardFrom, g.edges[4].cardTo, g.edges[4].label], ['T', 'interface', ['+x: int'], ['+f(a: int) int {static}'], '1', '1..*', 'has']);
+  assert.ok(names(g).includes('L<T>') && g.notes.length === 6);
+});
+test('states: rejection is red, refund is ordinary progress', () => {
+  const g = parse('stateDiagram-v2\n[*] --> 退款中\n退款中 --> 已退款\n退款中 --> 已駁回');
+  assert.deepEqual(g.nodes.filter((n) => n.text).map((n) => n.style), ['state', 'state', 'warning']);
+});
+test('object and profile diagrams', () => {
+  const o = parse('objectDiagram\nobject a : User {\nid = 1\n}\na --> b');
+  assert.deepEqual([o.nodes[0].text, o.nodes[0].attrs], ['a : User', ['id = 1']]);
+  assert.deepEqual(heads(parse('profileDiagram\nclass M {\n<<metaclass>>\n}\nM <|-- S')), ['M triangle -- - S']);
+});
+test('state machine: start, end, composite, choice, self loop, entry action, concurrency', async () => {
+  const src = 'stateDiagram-v2\n[*] --> A : go\nA --> A : retry [n < 3]\nA : entry / hold\nstate B {\n[*] --> X\nX --> [*]\n--\n[*] --> Y\n}\nA --> B\nstate c <<choice>>\nB --> c\nc --> 已取消 : [no]\n已取消 --> [*]\nnote right of A : hi';
+  const g = parse(src), p = file('state');
+  assert.deepEqual([g.nodes.filter((n) => n.style === 'initial').length, g.nodes.filter((n) => n.style === 'final').length, g.groups.length], [3, 2, 3]);
+  assert.equal(g.nodes.find((n) => n.text === '已取消').style, 'warning');
+  assert.deepEqual(g.nodes.find((n) => n.text === 'A').ops, ['entry / hold']);
+  const r = await draw(p, src);
+  assert.deepEqual([r.checks.overlap, r.checks.through, r.checks.detached], [0, 0, 0]);
+  assert.ok(live(p).some((e) => e.text === 'retry [n < 3]' && !e.containerId), 'loop label sits beside the loop');
+});
+test('sequence: activation, fragments, async, errors; lifelines never run through text', async () => {
+  const src = 'sequenceDiagram\ntitle S\nactor U as 使用者\nparticipant A\nU->>A: hi\nA->>B: q\nB-->>A: r\nA->>A: check\nalt ok\nA-)C: mail\nA-->>U: 200\nelse bad\nA-->>U: 401 nope\nend\nNote over A,B: n\nA-xC: lost';
+  const { layoutGraph, check } = require('../scripts/draw'), g = await layoutGraph(parse(src)), p = file('seq');
+  assert.deepEqual(check(g), { overlap: 0, label: 0 });
+  const a = g.nodes[1];
+  assert.equal(a.bars.length, 1);
+  assert.equal(a.bars[0][1], g.edges.find((e) => e.text.startsWith('401')).y, 'bar lasts until the reply of the last branch');
+  for (const n of g.nodes) for (const [y0, y1] of n.life) for (const t of g.out.texts) assert.ok(!(t.x < n.cx && t.x + t.w > n.cx && t.y < y1 && t.y + t.h > y0));
+  assert.deepEqual(g.edges.map((e) => [e.reply, e.async, e.bad]).filter((x) => x[1] || x[2]), [[false, true, false], [true, false, true], [false, false, true]]);
+  const r = await draw(p, src);
+  assert.deepEqual([r.nodes, r.edges, r.warnings], [4, 8, []]);
+});
+test('TypeScript folder → class diagram', () => {
+  const g = importFile(fx('shop')), n = (t) => g.nodes.find((x) => x.text.startsWith(t)), h = heads(g);
+  assert.deepEqual(names(g).sort(), ['BaseEntity', 'BaseService<T>', 'Coupon', 'CreateOrderDto', 'MailService', 'OnModuleInit', 'Order', 'OrderItem', 'OrderRepository', 'OrderService', 'OrderStatus']);
+  assert.deepEqual(n('OrderService').attrs, ['-cache: Map<string, Order>', '-repo: OrderRepository', '-mailer: MailService']);
+  assert.deepEqual(n('MailService').ops, ['+send(to: string): Promise<void>']);
+  assert.deepEqual(g.nodes.find((x) => x.text === 'OrderItem').attrs, ['+price: number', '+qty: number']);
+  assert.ok(g.nodes.find((x) => x.text === 'Order').ops[0].endsWith('{static}'));
+  for (const x of ['BaseService<T> triangle_outline -- - OrderService', 'OnModuleInit triangle_outline .. - OrderService', 'OrderService - -- arrow OrderRepository', 'OrderRepository - .. arrow Order']) assert.ok(h.includes(x), x);
+});
+test('diagram type is read from the request', () => {
+  const { kindOf, TYPES } = require('../scripts/prompts');
+  assert.deepEqual(['畫循序圖', '畫一張類別圖', '畫物件圖', '訂單的狀態機', '幫我畫登入流程', '畫 ER 圖', '畫泳道圖', '請求與回應圖'].map(kindOf), ['sequence', 'class', 'object', 'state', 'flow', 'er', 'later', 'sequence']);
+  // each type's own example must parse with the parser it teaches
+  for (const [k, t] of Object.entries(TYPES)) {
+    const body = t.system.split('\n\n')[1].split('\n').slice(1).filter((l) => !l.startsWith('ASK ')).join('\n');
+    assert.ok(t.start.test(body) && parse(body).nodes.length > 1, k);
+  }
+});
 test('commas inside a name do not split it', () => {
   const names = (src) => parse(src).nodes.map((n) => n.text);
   assert.deepEqual(names('LR x\nA > 顯示「連線失敗，請重試」，不登出'), ['A', '顯示「連線失敗，請重試」，不登出']);

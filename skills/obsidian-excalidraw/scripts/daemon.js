@@ -12,6 +12,7 @@ const { load } = require('./lib');
 const { draw, edit, flat, backEdges } = require('./draw');
 const { parse, isDsl } = require('./dsl');
 const { importFile, canImport } = require('./importers');
+const { kindOf, TYPES } = require('./prompts');
 
 const IDLE_MS = 30 * 60e3, AI_MS = 25e3;
 fs.mkdirSync(DIR, { recursive: true, mode: 0o700 });
@@ -22,42 +23,11 @@ const save = () => fs.writeFileSync(STATE, JSON.stringify(state), { mode: 0o600 
 
 // ---------------------------------------------------------------- plain language → short syntax (one small model call)
 
-// Examples instead of rules, plus low effort: rule lists make the model think for 1,000+ tokens first.
-const SYSTEM = `把畫圖的要求改寫成短語法，直接輸出，不要解釋。保留原文的用詞、條件和每個步驟（包含起點和觸發條件），沒說的不要加。
-
-訊息：幫我畫退貨，客人收到商品後送出退貨申請，客服檢查是否在七天內，七天內就退款，超過就請主管特批，特批通過後重新送出申請，不通過就關閉申請並寄信說明；倉庫收到退貨時先驗貨，再更新庫存資料庫
-AUTO 退貨處理
-客人退貨 {
-收到商品 > 送出退貨申請 > 客服檢查：在七天內？ >|七天內| 退款
-客服檢查：在七天內？ >|超過| 主管特批通過？ >|通過，重新送出| 送出退貨申請
-主管特批通過？ >|不通過| 關閉申請 > 寄信說明
-}
-倉庫收貨 {
-收到退貨 > 1. 驗貨 > 2. 更新庫存資料庫
-}
-ASK 特批後重新送出，會不會又因為超過七天被擋下？
-
-訊息：手機和平板連到閘道，閘道後面有庫存服務和它的資料庫，庫存不足時非同步觸發採購服務，畫給我看
-AUTO 庫存系統
-前端 { 手機:ui, 平板:ui }
-後端 { 閘道:service, 庫存服務:service, 採購服務:service, 庫存資料庫:db }
-手機, 平板 > 閘道 > 庫存服務 > 庫存資料庫
-庫存服務 ~>|庫存不足時觸發| 採購服務
-
-訊息：那張圖的退款改成退回點數（圖上文字：送出申請／退款／結案）
-EDIT 退款 = 退回點數
-
-訊息：剛才那張圖，結案那格換個說法，叫關閉案件（圖上文字：送出申請／退款／結案）
-EDIT 結案 = 關閉案件
-
-只有一個流程就不用分區。ASK 只寫會改變圖、而且描述真的沒說的事，最多 3 行，沒有就不寫。
-不是要現在畫、要看前面對話、或指定循序圖等其他圖種，只輸出 PASS，例如：
-剛才畫圖為什麼那麼慢／把我們討論的架構畫出來／我想做畫圖工具，先規劃／畫一張循序圖`;
 const MODEL = process.env.OBSIDIAN_EXCALIDRAW_MODEL || 'sonnet';
 
-function model(text) {
+function model(text, system) {
   return new Promise((resolve, reject) => {
-    const p = spawn('claude', ['-p', '訊息：' + text, '--model', MODEL, '--effort', 'low', '--system-prompt', SYSTEM, '--tools', '', '--setting-sources', '', '--strict-mcp-config', '--no-session-persistence', '--output-format', 'json'], { cwd: DIR, stdio: ['ignore', 'pipe', 'ignore'], timeout: AI_MS });
+    const p = spawn('claude', ['-p', '訊息：' + text, '--model', MODEL, '--effort', 'low', '--system-prompt', system, '--tools', '', '--setting-sources', '', '--strict-mcp-config', '--no-session-persistence', '--output-format', 'json'], { cwd: DIR, stdio: ['ignore', 'pipe', 'ignore'], timeout: AI_MS });
     let out = '';
     p.stdout.on('data', (d) => (out += d));
     p.on('error', reject);
@@ -75,12 +45,12 @@ function model(text) {
 
 // Structural sanity of model output: garbage and dropped branches show up as orphans or one-way decisions.
 const edits = (a) => a.split('\n').map((l) => l.match(/^EDIT (.+?) = (.+)$/)).filter(Boolean).map((m) => [m[1].trim(), m[2].trim()]);
-function verify(answer, text) {
+function verify(answer, text, type) {
   if (/^PASS\b/.test(answer)) return;
   if (/^EDIT /.test(answer)) { if (!edits(answer).length) throw new Error('empty edit'); return; }
-  if (!/^(LR|TB|AUTO)\s/.test(answer)) throw new Error('not a drawing');
-  const g = parse(answer), linked = new Set(g.edges.flatMap((e) => [e.from, e.to]));
-  if (!g.edges.length || g.nodes.some((n) => !linked.has(n.id))) throw new Error('orphan');
+  if (!type.start.test(answer)) throw new Error('not a drawing');
+  const g = parse(drawingOf(answer)), linked = new Set(g.edges.flatMap((e) => [e.from, e.to]));
+  if (g.kind === 'flow' || g.kind === 'state') { if (!g.edges.length || g.nodes.some((n) => !linked.has(n.id) && !g.groups.some((x) => linked.has(x.id) && x.id === n.group))) throw new Error('orphan'); }
   for (const n of g.nodes.filter((x) => x.style === 'decision')) {
     const out = g.edges.filter((e) => e.from === n.id);
     // only a "yes" branch is fine (the description did not say what happens otherwise); only a "no" means one was lost
@@ -96,6 +66,8 @@ const terms = (t) => [...new Set((t.replace(/（圖上文字：[\s\S]*$/, '').ma
 function doubtsOf(answer, text) {
   const asks = answer.split('\n').filter((l) => /^ASK /.test(l)).map((l) => l.slice(4).trim());
   const g = parse(drawingOf(answer)), out = [];
+  if (g.kind === 'sequence') return [...g.edges.filter((e, i) => !e.reply && !e.async && e.from !== e.to && !g.edges.slice(i + 1).some((r) => r.reply && r.from === e.to)).map((e) => `「${e.to.text.replace(/\n/g, '')}」收到「${e.text.replace(/\n/g, ' ')}」之後沒有回應`), ...asks];
+  if (g.kind === 'state') return [...g.nodes.filter((n) => n.text && n.style !== 'note' && !g.edges.some((e) => e.from === n.id)).map((n) => `「${n.text}」之後沒有下一步，它是終點嗎？`), ...asks];
   for (const n of g.nodes) {
     const next = g.edges.filter((e) => e.from === n.id);
     if (n.style === 'decision' && next.length === 1) out.push(`「${n.text}」只說了「${next[0].label}」，其他情況呢？`);
@@ -107,34 +79,33 @@ function doubtsOf(answer, text) {
 }
 const drawingOf = (answer) => answer.split('\n').filter((l) => !/^ASK /.test(l)).join('\n');
 
-const SYNTAX = '語法：A > B 箭頭；A > B, C 分岔；>|字| 箭頭上的字；~> 虛線（非同步）；？結尾是判斷；名稱 { 換行 } 是分區；「#! 字」是風險提醒。第一行是 AUTO 標題。';
 const command = (file) => `node "${path.join(__dirname, 'draw.js')}" "${file}" <<'D'\n（完整的短語法）\nD`;
 // The main model interviews the user, then draws. It gets everything it needs here, so it need not load the skill.
-const interview = (file, text, draft, doubts) => `[obsidian-excalidraw] 使用者要把下面的描述畫到 ${file}。還沒畫，要先由你確認疑慮。
+const interview = (type, file, text, draft, doubts) => `[obsidian-excalidraw] 使用者要把下面的描述畫到 ${file}。還沒畫，要先由你確認疑慮。
 描述：${text}
 草稿：
 ${draft}
 ${doubts.length ? `已發現的疑點：\n${doubts.map((d) => '- ' + d).join('\n')}\n` : ''}
 請這樣做：
-1. 用這個領域內行人的角度檢查，找出會改變這張圖的缺口：失敗或逾時怎麼辦、重試上限、同時發生時的衝突、誰負責、流程在哪裡結束。疑點只是線索，不重要的就略過。真的沒有缺口就跳到第 3 步，不要硬問。
+1. 用這個領域內行人的角度檢查，找出會改變這張圖的缺口：${type.look || '失敗或逾時怎麼辦、重試上限、同時發生時的衝突、誰負責、流程在哪裡結束'}。疑點只是線索，不重要的就略過。真的沒有缺口就跳到第 3 步，不要硬問。
 2. 用 AskUserQuestion 一次問完，最多 4 題，最重要的先問。每題講清楚會出什麼事，給 2–4 個具體選項，建議的放第一個，並說明選了圖會多什麼或變什麼。描述已經回答的、不影響圖的不要問。沒有這個工具就用文字問，然後停下來等回答。
 3. 回答帶出新的疑慮就再問一輪。都清楚後把答案補進草稿，保留草稿裡原有的步驟，使用者選擇不處理的風險寫成「#! 」提醒，然後執行一次：
 ${command(file)}
 4. 畫錯要重畫時，先執行輸出裡 restore: 後面的指令再畫，不然會留下兩張圖。
 5. 用一兩句話回報畫了什麼。不用先讀檔、不用載入 skill、不用預覽。
-${SYNTAX}`;
-const finish = (file, text, draft) => `[obsidian-excalidraw] 使用者要把「${text}」直接畫到 ${file}，不用提問。草稿還不完整：\n${draft}\n請補完後執行一次，再用一句話回報。不用先讀檔、載入 skill 或預覽：\n${command(file)}\n${SYNTAX}`;
+${type.syntax}`;
+const finish = (type, file, text, draft) => `[obsidian-excalidraw] 使用者要把「${text}」直接畫到 ${file}，不用提問。草稿還不完整：\n${draft}\n請補完後執行一次，再用一句話回報。不用先讀檔、載入 skill 或預覽：\n${command(file)}\n${type.syntax}`;
 
-async function understand(text) {
+async function understand(text, type) {
   let fallback = null, draft = '';
-  const key = crypto.createHash('sha256').update(MODEL + SYSTEM + text).digest('hex');
+  const key = crypto.createHash('sha256').update(MODEL + type.system + text).digest('hex');
   if (state.cache[key]) return { answer: state.cache[key], tokens: 0 };
   let tokens = 0;
   for (let i = 0; i < 2; i++) {
-    const r = await model(text);
+    const r = await model(text, type.system);
     draft = r.answer;
     tokens += r.tokens;
-    try { verify(r.answer, text); } catch (e) { if (/^lost (?!branch)/.test(e.message)) fallback = fallback || r.answer; if (i === 0 || !fallback) continue; r.answer = fallback; }
+    try { verify(r.answer, text, type); } catch (e) { if (/^lost (?!branch)/.test(e.message)) fallback = fallback || r.answer; if (i === 0 || !fallback) continue; r.answer = fallback; }
     state.cache[key] = r.answer;
     const keys = Object.keys(state.cache);
     if (keys.length > 500) delete state.cache[keys[0]];
@@ -154,7 +125,7 @@ function findTarget(msg, cwd, session) {
   return { file: resolve(m[1], cwd), text: msg.replace(m[0], ' ').replace(/\s+/g, ' ').trim() };
 }
 function findSource(text, cwd) {
-  for (const m of text.matchAll(/"([^"\n]+\.(?:sql|prisma|ya?ml))"|([\w./~-]+\.(?:sql|prisma|ya?ml))/gi)) {
+  for (const m of text.matchAll(/"([^"\n]+\.(?:sql|prisma|ya?ml|tsx?))"|([\w./~@-]+\.(?:sql|prisma|ya?ml|tsx?)\b|(?:~|\.{1,2})?\/?(?:[\w.@-]+\/)+[\w.@-]*)/gi)) {
     const name = m[1] || m[2];
     const file = [resolve(name, cwd), path.resolve(cwd, 'prisma', name)].find((p) => canImport(p) && fs.existsSync(p));
     if (file) return { file, rest: text.replace(m[0], ' ') };
@@ -179,26 +150,29 @@ async function handle({ prompt, cwd, session }) {
   const bare = text.replace(/^[畫改]\s+/, '');
   const src = findSource(text, cwd);
   let r, how = '', shown = '';
+  // code → class diagram is mechanical; its flow or architecture has to be read and understood first
+  if (src && /\.tsx?$|^[^.]*$/.test(path.basename(src.file)) && (!/^(class|flow)$/.test(kindOf(src.rest)) || /流程|邏輯|架構|步驟|怎麼跑/.test(src.rest))) return { pass: true };
   if (src && /畫|圖/.test(src.rest) && !ASKING.test(src.rest)) {
     r = await draw(file, importFile(src.file)); how = `匯入 ${path.basename(src.file)}`;
   } else if (isDsl(bare)) { r = await draw(file, bare); how = '短語法'; shown = bare; }
   else {
     const labels = /改|換|變成/.test(text) && fs.existsSync(file) ? labelsOf(file) : [];
-    const plain = plainEdit(text, labels);
-    const { answer, draft, tokens } = plain ? { answer: `EDIT ${plain[0]} = ${plain[1]}`, tokens: 0 } : await understand(labels.length ? `${text}（圖上文字：${labels.join('／')}）` : text);
+    const plain = plainEdit(text, labels), kind = kindOf(text), type = TYPES[kind];
+    if (!plain && kind === 'later') return { pass: true };
+    const { answer, draft, tokens } = plain ? { answer: `EDIT ${plain[0]} = ${plain[1]}`, tokens: 0 } : await understand(labels.length ? `${text}（圖上文字：${labels.join('／')}）` : text, type);
     const direct = /直接畫|不用問|別問|不要問|先畫/.test(text);
     if (/^PASS\b/.test(answer)) {
       if (!draft || /^(PASS|EDIT)\b/.test(draft)) return { pass: true };
       state.last[session] = file; save();
-      return { pass: true, context: direct ? finish(file, text, draft) : interview(file, text, drawingOf(draft), []) };
+      return { pass: true, context: direct ? finish(type, file, text, draft) : interview(type, file, text, drawingOf(draft), []) };
     }
     how = plain ? '程式直接改' : tokens ? `AI，${tokens} tokens` : '快取';
     if (!/^EDIT /.test(answer) && !direct) {
       const doubts = doubtsOf(answer, text);
       // small models rarely notice what is missing, so every process with a decision gets the main model's look
-      if (doubts.length || parse(drawingOf(answer)).nodes.some((n) => n.style === 'decision')) {
+      if (type.ask || doubts.length || parse(drawingOf(answer)).nodes.some((n) => n.style === 'decision')) {
         state.last[session] = file; save();
-        return { pass: true, context: interview(file, text, drawingOf(answer), doubts) };
+        return { pass: true, context: interview(type, file, text, drawingOf(answer), doubts) };
       }
     }
     shown = drawingOf(answer);
@@ -216,7 +190,7 @@ async function handle({ prompt, cwd, session }) {
   const note = path.join(DIR, 'notes', session);
   fs.mkdirSync(path.dirname(note), { recursive: true });
   fs.appendFileSync(note, `[obsidian-excalidraw] 使用者剛才說「${text.slice(0, 200)}」，本機程式已${r.edited ? '修改' : '畫好'}：${file}${shown ? `\n內容：\n${shown}` : ''}\n`);
-  const what = r.edited ? `已修改文字（${how}）` : `已畫好 ${r.nodes} 個節點、${r.edges} 條連線（${how}）`;
+  const what = r.edited ? `已修改文字（${how}）` : `已畫好 ${r.nodes} ${(r.unit || ['個節點', '條連線'])[0]}、${r.edges} ${(r.unit || ['', '條連線'])[1]}（${how}）`;
   return { message: `${what} → ${path.basename(file)}${r.warnings.length ? `\n注意：${r.warnings.join('、')}` : ''}${shown && shown !== bare ? `\n\n我理解成這樣，有漏掉請直接跟我說：\n${shown}` : ''}${r.backup ? `\n還原：cp "${r.backup}" "${file}"` : ''}` };
 }
 

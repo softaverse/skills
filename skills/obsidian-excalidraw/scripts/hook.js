@@ -26,7 +26,7 @@ function mentionsDrawing(s) {
   if (s.startsWith('/') && !/\.excalidraw\.md/.test(s)) return false; // slash command
   if (s.length > 2000) return false; // long pastes need the main model
   const t = s.replace(/[計動漫企繪壁油]畫|畫[面質素廊家]/g, '');
-  return /畫|\.excalidraw|(流程|架構|關係|相依|ER)\s*圖|[張個上]圖|圖[上裡中]/i.test(t);
+  return /畫|\.excalidraw|(流程|架構|關係|相依|ER|循序|序列|類別|物件|狀態|設定檔|回應)\s*圖|[張個上]圖|圖[上裡中]/i.test(t);
 }
 
 if (!mentionsDrawing(prompt)) pass();

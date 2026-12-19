@@ -62,7 +62,7 @@ npx playwright install chromium
 
 ## 快速畫圖（選用，只支援 Claude Code）
 
-裝上 hook 後，用平常講話的方式要求畫圖，就會由本機程式和一次小模型（Sonnet）呼叫整理成草稿。流程裡有判斷時，主 AI 會先問你幾個會改變圖的問題，確認後才畫；其他情況直接畫好，不經過主 AI。支援 macOS 和 Linux。
+裝上 hook 後，用平常講話的方式要求畫圖，就會由本機程式和一次小模型（Sonnet）呼叫整理成草稿。流程裡有判斷，或是畫循序圖、狀態圖時，主 AI 會先問你幾個會改變圖的問題，確認後才畫；其他情況直接畫好，不經過主 AI。支援 macOS 和 Linux。
 
 在 `~/.claude/settings.json` 的 `hooks` 裡加入（已經有 `UserPromptSubmit` 的話，把裡面那個物件加進陣列）：
 
@@ -85,12 +85,15 @@ npx playwright install chromium
 | 「`/路徑/圖.excalidraw.md` 幫我畫登入流程，密碼錯三次就鎖定帳號」 | 有判斷的流程：主 AI 先一次問完疑慮（最多 4 題），你回答後再畫 |
 | 同一句話加上「直接畫」或「不用問」 | 跳過提問，小模型理解內容後直接畫，通常 3–6 秒 |
 | 「把 `schema.prisma` 畫成圖」 | 程式直接讀檔，不用 AI。也支援 `.sql` 和 `docker-compose.yml`，並自動加圖例和提醒（例如漏寫 `depends_on`） |
+| 「幫我畫循序圖／狀態圖，…」 | 主 AI 先問失敗、逾時、重試這類缺口，再畫；加上「直接畫」就跳過 |
+| 「畫類別圖／物件圖／設定檔圖／ER 圖，…」 | 直接畫，通常 3–5 秒 |
+| 「把 `src/order` 畫成類別圖」 | 程式直接讀 TypeScript 的 class、interface、enum，不用 AI，一張最多 25 個類別 |
 | 「剛才那張圖，結帳付款改成線上付款」 | 修改圖上的文字 |
 
 同一個對話裡，第一次要提到圖檔路徑，之後會沿用同一張。新內容加在現有內容下方，每次寫入前都會備份。
 
 - 沒提到畫圖的訊息直接放行，多花約 0.04 秒。提到畫圖但不是要畫的訊息，會多等幾秒再交給主 AI。
-- 需要看前面對話、循序圖、泳道圖，或小模型畫不完整時，會自動交給主 AI。
+- 需要看前面對話、泳道圖和心智圖等其他圖種，或小模型畫不完整時，會自動交給主 AI。
 - 畫完會列出它理解的內容，請看一下有沒有漏掉步驟。下一則訊息會讓主 AI 知道剛畫了什麼。
 - 第一次畫圖時會啟動一個只在本機執行的常駐程式，閒置 30 分鐘自動關閉。
 - ER 圖的鴉爪符號不區分「剛好一個」和「零或一個」，請看線上的 `1` 和 `0..1`。
@@ -170,7 +173,7 @@ In Claude Code you can also call it directly with `/obsidian-excalidraw`.
 
 ### Fast drawing (optional, Claude Code only)
 
-With the hook installed, drawing requests in plain language are turned into a draft by local code plus one small-model (Sonnet) call. When the process has decisions, the main model first asks you the questions that would change the drawing, then draws; everything else is drawn right away without the main model. macOS and Linux.
+With the hook installed, drawing requests in plain language are turned into a draft by local code plus one small-model (Sonnet) call. For a process with decisions, a sequence or a state diagram, the main model first asks you the questions that would change the drawing, then draws; everything else is drawn right away without the main model. macOS and Linux.
 
 Add this under `hooks` in `~/.claude/settings.json` (if you already have `UserPromptSubmit`, add the inner object to its array):
 
@@ -193,12 +196,15 @@ Add this under `hooks` in `~/.claude/settings.json` (if you already have `UserPr
 | 「`/path/drawing.excalidraw.md` 幫我畫登入流程，密碼錯三次就鎖定帳號」 (draw the login flow…) | A process with decisions: the main model asks everything in one go (up to 4 questions), then draws |
 | The same with 「直接畫」 or 「不用問」 (just draw it) | No questions: the small model reads it, local code draws it, usually 3–6 s |
 | 「把 `schema.prisma` 畫成圖」 (draw this file) | Local code reads the file, no AI. Also `.sql` and `docker-compose.yml`, with a legend and warnings (such as a missing `depends_on`) |
+| 「幫我畫循序圖／狀態圖，…」 (sequence / state diagram) | The main model asks about failures, timeouts and retries first, then draws; 「直接畫」 skips that |
+| 「畫類別圖／物件圖／設定檔圖／ER 圖，…」 (class / object / profile / ER) | Drawn right away, usually 3–5 s |
+| 「把 `src/order` 畫成類別圖」 (class diagram of a folder) | Local code reads the TypeScript classes, interfaces and enums, no AI, up to 25 per drawing |
 | 「剛才那張圖，結帳付款改成線上付款」 (rename a label) | Changes the text in the drawing |
 
 Mention the drawing's path once per conversation; later requests reuse it. New content goes below what is already there, and every write makes a backup first.
 
 - The trigger words are Chinese (畫, 架構圖, …) or an `.excalidraw.md` path. Other messages pass straight through and cost about 0.04 s. Messages that mention drawing without asking for one wait a few seconds before they reach the main model.
-- Requests that need earlier conversation, sequence diagrams, swimlanes, and anything the small model cannot complete go to the main model automatically.
+- Requests that need earlier conversation, other types such as swimlanes and mind maps, and anything the small model cannot complete go to the main model automatically.
 - The result lists how the request was understood; check that no step is missing. The main model learns what was drawn with your next message.
 - The first drawing starts a local background process that exits after 30 idle minutes.
 - Crow's feet in ER diagrams do not distinguish “exactly one” from “zero or one”; read the `1` and `0..1` on the line.
