@@ -61,7 +61,8 @@ function load(filePath) {
 // markdown index never drifts from the JSON (the Obsidian plugin reads both).
 function syncTextSection(src, elements) {
   const live = elements.filter((e) => e.type === 'text' && !e.isDeleted);
-  const body = live.map((t) => `${t.rawText ?? t.originalText ?? t.text} ^${t.id}\n\n`).join('');
+  // the plugin sometimes saves rawText as "": writing that back would blank every label on the next load
+  const body = live.map((t) => `${t.rawText || t.originalText || t.text} ^${t.id}\n\n`).join('');
   const start = src.indexOf('## Text Elements\n');
   if (start === -1) return src; // plugin variant without the section: leave untouched
   const from = start + '## Text Elements\n'.length;
@@ -73,7 +74,22 @@ function syncTextSection(src, elements) {
   return src.slice(0, from) + body + src.slice(to);
 }
 
+// The plugin reads the text index as "text ^id" with ids of exactly 8 characters. Drawings from other tools have longer
+// ones, and then every label up to the next short id ends up in one element.
+function shortTextIds(elements) {
+  const to = new Map(elements.filter((e) => e.type === 'text' && !/^[\w-]{8}$/.test(e.id)).map((e) => [e.id, rid(8)]));
+  if (!to.size) return;
+  for (const e of elements) {
+    if (to.has(e.id)) e.id = to.get(e.id);
+    for (const b of e.boundElements || []) if (to.has(b.id)) b.id = to.get(b.id);
+    for (const k of ['startBinding', 'endBinding']) if (e[k] && to.has(e[k].elementId)) e[k].elementId = to.get(e[k].elementId);
+    const m = e.customData && e.customData.exMark;
+    for (const t of (m && m.targets) || []) if (to.has(t.id)) t.id = to.get(t.id);
+  }
+}
+
 function serialize(doc) {
+  if (doc.src.includes('## Text Elements\n')) shortTextIds(doc.data.elements);
   const json = JSON.stringify(doc.data);
   let block;
   if (doc.format === 'compressed-json') {
@@ -84,6 +100,11 @@ function serialize(doc) {
   let out = doc.src.replace(DRAWING_RE, () => '```' + doc.format + '\n' + block + '\n```');
   out = syncTextSection(out, doc.data.elements);
   return out;
+}
+
+// The plugin reads the plain-text index too (search, links); blank drawings do not have the section yet.
+function ensureTextSection(doc) {
+  if (!doc.src.includes('## Text Elements\n')) doc.src = doc.src.replace('## Drawing\n', () => '# Excalidraw Data\n\n## Text Elements\n%%\n## Drawing\n');
 }
 
 function snapshotPathFor(target) {
@@ -477,6 +498,6 @@ function diffScenes(oldEls, newEls) {
 }
 
 module.exports = { wrap,
-  STATE_DIR, BACKUP_DIR, SNAPSHOT_DIR, sha256, hashFile, load, create, serialize, syncTextSection, snapshotPathFor,
+  STATE_DIR, BACKUP_DIR, SNAPSHOT_DIR, sha256, hashFile, load, create, serialize, syncTextSection, ensureTextSection, snapshotPathFor,
   measure, bbox, intersects, contains, Scene, diffScenes,
 };

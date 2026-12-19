@@ -3,6 +3,8 @@
 Use this when the short syntax in SKILL.md cannot express the drawing: layers, sequence diagrams,
 timelines, value tables, notes, or restyling / moving / deleting existing content.
 
+To change a few places of an existing drawing (with or without marks from the user), use `revise.md` instead.
+
 Turn what the user describes into a clear diagram in an Obsidian Excalidraw file. You decide **what** to
 draw (the structure); bundled scripts handle **how** (layout, bindings, file format, safe write-back).
 Don't hand-edit the compressed JSON — one wrong binding or a stale write silently corrupts the user's drawing.

@@ -29,7 +29,18 @@ function mentionsDrawing(s) {
   return /畫|\.excalidraw|(流程|架構|關係|相依|ER|循序|序列|類別|物件|狀態|設定檔|回應|使用案例|用例|活動|概觀|元件|部署|套件|複合結構|通訊|資料流|信任邊界|旅程|覆蓋)\s*圖|\bC4\b|權限矩陣|泳道|BPMN|心智圖|時序圖|定時圖|金字塔|線框|wireframe|故事板|分鏡|決策表|威脅模型|[張個上]圖|圖[上裡中]/i.test(t);
 }
 
-if (!mentionsDrawing(prompt)) pass();
+// 「照標注改」: the user marked the drawing in Obsidian; the main model reads the marks and makes the changes.
+const aboutMarks = (s) => s.length < 500 && !s.startsWith('/') && !/畫一|畫成|畫出|畫張/.test(s)
+  && (/(照|按|依|根據|看|把|處理|套用).{0,14}(標[注註記示的]|圈[的起選]|批注|註解).{0,12}(改|修|調|處理|更新|弄|做)/.test(s) || /圖[上裡面中]*.{0,6}(標[注註記示的了]|圈[的起選了]|批注|註解).{0,14}(改|修|調|處理|更新)/.test(s) || /^(請|幫我)?(處理|套用|執行)(一下)?.{0,8}(標注|標註|標記|批注)/.test(s));
+function marksNote() {
+  const run = (f) => `node "${path.join(__dirname, f)}"`, m = prompt.match(/((?:~|\/)[^\n"]*?\.excalidraw\.md)/);
+  let file = m && m[1];
+  if (!file) try { file = JSON.parse(fs.readFileSync(path.join(DIR, 'fast-state.json'), 'utf8')).last[session]; } catch { /* nothing drawn yet */ }
+  return `[obsidian-excalidraw] 如果使用者是要照圖上的標注修改 Excalidraw 圖：先執行 ${run('marks.js')}${m ? ` "${file}"` : ''}${!m && file ? `（找不到時試這個對話上次的圖：${file}）` : '（不給檔名會自動找最近有標注的圖）'}，再照 ${path.join(__dirname, '../references/revise.md')} 修改。`;
+}
+
+if (aboutMarks(prompt)) pass(marksNote());
+else if (!mentionsDrawing(prompt)) pass();
 else {
   const net = require('net');
   let tries = 0;

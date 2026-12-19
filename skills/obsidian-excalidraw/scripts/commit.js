@@ -29,7 +29,7 @@ if (meta.isNew) {
 }
 const current = hashFile(target);
 if (current !== meta.sourceHash) {
-  console.error(`REFUSED: ${target} changed after the candidate was built (someone edited it).\n  built from ${meta.sourceHash}\n  now       ${current}\nRe-run inspect.js, rebuild the spec on the current content, apply again.`);
+  console.error(`REFUSED: ${target} changed after the candidate was built (someone edited it).\n  built from ${meta.sourceHash}\n  now       ${current}\nRead the drawing again (marks.js or inspect.js) and rebuild the candidate on the current content.`);
   process.exit(1);
 }
 const newDoc = load(cand); // must parse

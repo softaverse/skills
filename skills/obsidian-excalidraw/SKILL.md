@@ -1,6 +1,6 @@
 ---
 name: obsidian-excalidraw
-description: Turn requirements, processes, system architecture, data models, interactions, state changes, plans or any structured idea into a hand-drawn Excalidraw diagram inside Obsidian (.excalidraw.md) — flowcharts, swimlanes, layered architecture, UML, C4, data flow, threat models, ER diagrams, authorization matrices, decision tables, user journeys, BPMN, mind maps, timing diagrams, test pyramids, wireframes, storyboards, timelines, tables — with automatic layout, a real Excalidraw render to check the result, and safe edits that preserve whatever the user drew themselves. Use it whenever the user wants something visualised in Obsidian/Excalidraw, wants a new .excalidraw.md drawing, or wants an existing Excalidraw drawing extended, corrected or restyled — including casual asks like「畫成圖」「畫到 excalidraw」「把這個流程／架構畫出來」「補一張圖」「圖上改成…」. Not for Mermaid code blocks in plain markdown notes (use draw-mermaid-diagrams-for-obsidian for that).
+description: Turn requirements, processes, system architecture, data models, interactions, state changes, plans or any structured idea into a hand-drawn Excalidraw diagram inside Obsidian (.excalidraw.md) — flowcharts, swimlanes, layered architecture, UML, C4, data flow, threat models, ER diagrams, authorization matrices, decision tables, user journeys, BPMN, mind maps, timing diagrams, test pyramids, wireframes, storyboards, timelines, tables — with automatic layout, a real Excalidraw render to check the result, and safe edits that preserve whatever the user drew themselves. Use it whenever the user wants something visualised in Obsidian/Excalidraw, wants a new .excalidraw.md drawing, or wants an existing Excalidraw drawing extended, corrected or restyled, also from change notes the user left on it — including casual asks like「畫成圖」「畫到 excalidraw」「把這個流程／架構畫出來」「補一張圖」「圖上改成…」「照標注改」「照我標的改」. Not for Mermaid code blocks in plain markdown notes (use draw-mermaid-diagrams-for-obsidian for that).
 ---
 
 # Obsidian Excalidraw
@@ -57,7 +57,12 @@ most 4, concrete options, recommended first, say what each adds to the drawing),
 this when there is no real gap or the user says 「直接畫」/「不用問」. Keep the user's own wording and every step. Over ~20 nodes, split into several
 drawings. Report in one or two sentences, including anything you assumed.
 
+## Changing an existing drawing — 「照標注改」「照我標的改」, or adding, removing, moving, merging steps
+
+The user can mark elements in Obsidian and write on the drawing what should change. Read `references/revise.md` and
+follow it: `marks.js` lists the notes with their targets, `revise.js` changes only those places, `commit.js` writes.
+
 ## Everything else
 
 Read `references/spec-workflow.md` for layered bands, timelines, value tables,
-notes, and for changing, moving or deleting existing content.
+and notes.

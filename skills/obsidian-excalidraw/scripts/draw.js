@@ -317,11 +317,6 @@ function legend(g) {
   return has('cacheop') && has('dbop') ? ['橘色：快取操作', '青色：資料庫操作'] : [];
 }
 
-// The plugin reads the plain-text index too (search, links); blank drawings do not have the section yet.
-function ensureTextSection(doc) {
-  if (!doc.src.includes('## Text Elements\n')) doc.src = doc.src.replace('## Drawing\n', () => '# Excalidraw Data\n\n## Text Elements\n%%\n## Drawing\n');
-}
-
 function commit(doc, file) {
   const out = L.serialize(doc);
   let backup = null;
@@ -393,7 +388,7 @@ async function draw(file, source) {
   // load → build → write runs without awaiting, so nothing can interleave
   const doc = open(file), S = new Scene(doc), b = S.bounds();
   build(S, g, b ? b.x + 40 : 0, b ? b.y + b.h + 150 : 0);
-  ensureTextSection(doc);
+  L.ensureTextSection(doc);
   const backup = commit(doc, file);
   checks.overflow = S.warnings.length;
   return { nodes: g.size ? g.size[0] : g.nodes.filter((n) => n.text).length + (g.kind === 'deployment' || g.kind === 'package' ? g.groups.length : 0), edges: g.size ? g.size[1] : g.edges.length, title: g.title, unit: g.unit, checks, warnings: warnings(checks), backup };
@@ -419,7 +414,7 @@ function edit(file, from, to) {
       if (gid) for (const e of S.live()) if (e !== c && e !== t && e.groupIds.includes(gid)) { e.x = x + (e.x - x) * fx; e.y = y + (e.y - y) * fy; if (e.type !== 'text') { e.width *= fx; e.height *= fy; } if (e.points) e.points = e.points.map((q) => [q[0] * fx, q[1] * fy]); S.bump(e); }
     }
   }
-  ensureTextSection(doc);
+  L.ensureTextSection(doc);
   return { edited: true, warnings: [], backup: commit(doc, file) };
 }
 

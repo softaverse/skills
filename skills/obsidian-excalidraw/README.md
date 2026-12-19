@@ -57,8 +57,32 @@ npx playwright install chromium
 - 「畫成圖：把這個註冊流程畫到 excalidraw」
 - 「在 `system.excalidraw.md` 加一層快取」
 - 「把 `schema.prisma` 畫成 ER 圖」
+- 「照標注改」（先在圖上標注，見下方）
 
 在 Claude Code 裡也可以直接呼叫 `/obsidian-excalidraw`。
+
+## 在圖上標注，讓 AI 照著改
+
+在 Obsidian 裡選取要改的地方、寫下要怎麼改，再跟 agent 說「照標注改」，它就只改那些地方，其他部分維持你排好的樣子。
+
+**安裝一次**（每個 vault 各裝一次）：
+
+```bash
+node ~/.claude/skills/obsidian-excalidraw/scripts/install-marker.js "<vault 資料夾>"
+```
+
+它會把「標注修改」腳本放進 Excalidraw 外掛的腳本資料夾。接著到 Obsidian 的「設定 → 快捷鍵」搜尋「標注修改」，設一個順手的快捷鍵；沒出現的話，重新開啟 Obsidian。
+
+**每次使用**：
+
+1. 在圖上選取一個或多個元素（方塊、箭頭、文字都可以，也可以全選）。
+2. 按快捷鍵，寫下要怎麼改，例如「這步拿掉」「後面加一步審核」「失敗要重試 3 次」。圖上會出現虛線框和編號便利貼，並自動存檔。
+3. 標完後跟 agent 說「照標注改」。圖不用關，改好會自動更新。
+
+- 便利貼的字可以直接在圖上修改，不要的標注整組刪掉就好。
+- 完成的標注會清掉；沒辦法做的會留在圖上，agent 會說明原因。每次寫入前都會備份。
+- 循序圖和表格只能改文字和樣式，其他修改要重畫那一部分。
+- 不用標注也可以直接說「付款前面加一步審核」。
 
 ## 快速畫圖（選用，只支援 Claude Code）
 
@@ -179,6 +203,29 @@ Ask in plain words — the agent loads the skill when your request matches it:
 - “Draw `schema.prisma` as an ER diagram.”
 
 In Claude Code you can also call it directly with `/obsidian-excalidraw`.
+
+### Mark changes on the drawing
+
+Select what should change in Obsidian, write the change next to it, then tell the agent 「照標注改」 ("apply my marks"). It changes only those places and leaves the rest the way you arranged it.
+
+**Install once** per vault:
+
+```bash
+node ~/.claude/skills/obsidian-excalidraw/scripts/install-marker.js "<vault folder>"
+```
+
+This puts the script 「標注修改」 into the Excalidraw plugin's script folder. Then search for 「標注修改」 under Settings → Hotkeys in Obsidian and give it a hotkey; restart Obsidian if it is not listed.
+
+**Each time**:
+
+1. Select one or more elements (shapes, arrows, text, or everything).
+2. Press the hotkey and write the change, e.g. "remove this step", "add a review after this", "retry 3 times on failure". A dashed ring and a numbered note appear, and the drawing is saved.
+3. Tell the agent 「照標注改」. The drawing can stay open; it updates by itself.
+
+- You can edit the note's text on the drawing, or delete the whole mark.
+- Finished marks are removed; ones that could not be done stay, and the agent says why. Every write makes a backup first.
+- In sequence diagrams and tables only text and style can change; anything else means redrawing that part.
+- Marks are optional: "add a review step before payment" works too.
 
 ### Fast drawing (optional, Claude Code only)
 
