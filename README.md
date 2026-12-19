@@ -101,7 +101,7 @@ npx skills remove yt-download
 - **文件與筆記**
   - [**Write README**](./skills/write-readme) — 把 README 重整成 8 段式結構，深入的文件移到 `docs/`。
   - [**Obsidian Formatter**](./skills/obsidian-formatter) — 修正 Markdown，讓表格、程式碼區塊和標題在 Obsidian 正確顯示。
-  - [**Draw Mermaid Diagrams for Obsidian**](./skills/draw-mermaid-diagrams-for-obsidian) — 畫適合放在 Obsidian 筆記裡的 Mermaid 圖。
+  - [**Draw Mermaid Diagrams for Obsidian**](./skills/draw-mermaid-diagrams-for-obsidian) — 畫能在 Obsidian 筆記裡直接顯示的 Mermaid 圖，支援流程圖、循序圖、ER 圖、甘特圖等 10 種。
   - [**Obsidian Excalidraw**](./skills/obsidian-excalidraw) — 把需求、流程、架構畫成 Obsidian 裡的手繪風 Excalidraw 圖（`.excalidraw.md`）：流程圖、泳道圖、BPMN、分層架構、UML 圖、C4、資料流圖、威脅模型、ER 圖、權限矩陣、決策表、心智圖、線框圖、故事板、時間軸、表格，自動排版，用真的 Excalidraw 算圖檢查結果，修改時保留你手畫的部分。也可以在 Obsidian 裡直接標注要改的地方，讓 AI 照著改。可以直接匯入 SQL、Prisma、docker-compose、GitHub Actions 和 TypeScript 類別。**需要：** Node.js、Chrome、Obsidian + Excalidraw 外掛。
 - **文案與寫作**
   - [**Plain Business Language**](./skills/plain-business-language) — 把工程術語改寫成不懂技術的老闆也看得懂的白話繁體中文：約 200 個術語對照（AI、串接、開發流程、系統、行銷、資料、資安、服務、工程師口語）、空話黑名單、老闆痛點對應服務、改寫句型和標題公式、把指標換算成時間和金錢、客戶訊息改寫前後範例，改檔前先給改寫前後對照表。

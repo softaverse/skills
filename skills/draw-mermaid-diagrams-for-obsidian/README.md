@@ -1,6 +1,6 @@
 # Draw Mermaid Diagrams for Obsidian
 
-畫 Mermaid 圖——流程圖、循序圖、類別圖、狀態圖、ER 圖、甘特圖等——格式整理成能在 Obsidian 筆記裡正確顯示。
+畫能在 Obsidian 筆記裡直接顯示的 Mermaid 圖，支援 10 種：流程圖、循序圖、類別圖、狀態圖、ER 圖、甘特圖、使用者旅程圖、Git 分支圖、圓餅圖和象限圖。沒指定圖種時，會依你想表達的內容挑適合的。
 
 [softaverse/skills](../../README.md) 收錄的 skill 之一。English version below.
 
@@ -41,6 +41,7 @@ cp -R /tmp/softaverse-skills/skills/draw-mermaid-diagrams-for-obsidian ~/.claude
 - 「把結帳流程畫成流程圖放進筆記」
 - 「畫一張 OAuth 登入的循序圖」
 - 「把這個資料表結構畫成 ER 圖」
+- 「這段 Mermaid 在 Obsidian 顯示不出來，幫我修」
 
 在 Claude Code 裡也可以直接呼叫 `/draw-mermaid-diagrams-for-obsidian`。
 
@@ -56,7 +57,7 @@ npx skills remove draw-mermaid-diagrams-for-obsidian
 <details>
 <summary><strong>English</strong></summary>
 
-Creates Mermaid diagrams — flowcharts, sequence, class, state, ER, Gantt, and more — formatted to render in Obsidian notes.
+Draws Mermaid diagrams that render directly in Obsidian notes. Ten types: flowchart, sequence, class, state, ER, Gantt, user journey, git graph, pie and quadrant. When you do not name a type, it picks the one that fits what you want to show.
 
 Part of [softaverse/skills](../../README.md).
 
@@ -97,6 +98,7 @@ Ask in plain words — the agent loads the skill when your request matches it:
 - “Draw the checkout flow as a flowchart for my note.”
 - “Make a sequence diagram of the OAuth login.”
 - “Turn this table schema into an ER diagram.”
+- “This Mermaid block does not render in Obsidian, fix it.”
 
 In Claude Code you can also call it directly with `/draw-mermaid-diagrams-for-obsidian`.
 
