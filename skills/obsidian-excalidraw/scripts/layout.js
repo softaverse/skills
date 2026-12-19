@@ -43,6 +43,10 @@ function groupBox(ctx, label, b, styleName = 'group', pad = 24, labelH = 30) {
   return r;
 }
 
+// dagre ends edges on the bounding box; diamonds and ellipses need the point on their real outline
+const onOutline = (el, p) => (el.type === 'diamond' || el.type === 'ellipse'
+  ? require('./draw').outlineToward(el.type, el.x + el.width / 2, el.y + el.height / 2, el.width / 2, el.height / 2, p) : p);
+
 // ------------------------------------------------------------------ flow (dagre)
 function flow(ctx, d) {
   const fs = d.fontSize || 20;
@@ -74,7 +78,8 @@ function flow(ctx, d) {
   (d.edges || []).forEach((e, i) => {
     if (route === 'curved' && !e.route) {
       const pts = g.edge(e.from, e.to, 'e' + i).points.map((p) => [ox + p.x, oy + p.y]);
-      makeEdge(ctx, e, { fromPoint: pts[0], toPoint: pts[pts.length - 1], via: pts.slice(1, -1) });
+      const ends = [onOutline(ctx.ids[e.from], pts[0]), onOutline(ctx.ids[e.to], pts[pts.length - 1])];
+      makeEdge(ctx, e, { fromPoint: ends[0], toPoint: ends[1], via: pts.slice(1, -1) });
     } else makeEdge(ctx, e, { route: e.route || (route === 'orthogonal' ? 'orthogonal' : undefined) });
   });
   const G = g.graph();

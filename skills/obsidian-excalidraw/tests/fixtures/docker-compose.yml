@@ -1,0 +1,18 @@
+name: shop
+services:
+  proxy: { image: "nginx:1.27", ports: ["80:80", "443:443"], networks: [front], depends_on: [web, api] }
+  web:
+    build: ./web
+    networks: [front]
+    environment: { API_URL: "http://api:3000" }
+  api:
+    build: ./api
+    networks: [front, back]
+    depends_on: { db: { condition: service_healthy }, cache: { condition: service_started } }
+    environment:
+      - DATABASE_URL=postgres://u:p@db:5432/shop
+      - KAFKA=queue:9092
+  worker: { build: ./worker, networks: [back], depends_on: [queue, db] }
+  db: { image: "postgres:16", networks: [back] }
+  cache: { image: "redis:7", networks: [back] }
+  queue: { image: "bitnami/kafka:3", networks: [back] }

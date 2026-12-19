@@ -7,7 +7,7 @@ const path = require('path');
 const crypto = require('crypto');
 const lz = require('lz-string');
 
-const STATE_DIR = path.join(os.homedir(), '.cache', 'obsidian-excalidraw');
+const STATE_DIR = process.env.OBSIDIAN_EXCALIDRAW_DIR || path.join(os.homedir(), '.cache', 'obsidian-excalidraw');
 const BACKUP_DIR = path.join(STATE_DIR, 'backups');
 const SNAPSHOT_DIR = path.join(STATE_DIR, 'last-written');
 

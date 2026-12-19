@@ -1,0 +1,53 @@
+#!/usr/bin/env node
+// Claude Code UserPromptSubmit hook: drawing requests in plain language are handled locally (plus one small
+// model call) and never reach the main model. Everything else passes through. Setup: see README.md.
+'use strict';
+const fs = require('fs');
+const path = require('path');
+let input;
+try { input = JSON.parse(fs.readFileSync(0, 'utf8')); } catch { process.exit(0); }
+const prompt = String(input.prompt || '').trim();
+const { DIR, SOCK } = require('./socket');
+const session = String(input.session_id || 'none').replace(/[^\w-]/g, '');
+
+const print = (o) => process.stdout.write(JSON.stringify(o));
+const block = (reason) => print({ decision: 'block', reason });
+// Blocked prompts are invisible to the main model, so the next ordinary message tells it what was drawn.
+function pass(extra = '') {
+  const note = path.join(DIR, 'notes', session);
+  let text = extra;
+  if (fs.existsSync(note)) { text = fs.readFileSync(note, 'utf8') + extra; fs.rmSync(note, { force: true }); }
+  if (!text) return;
+  print({ hookSpecificOutput: { hookEventName: 'UserPromptSubmit', additionalContext: text } });
+}
+
+// Cheap filter: does this mention drawing at all? The small model decides whether it is really a request.
+function mentionsDrawing(s) {
+  if (s.startsWith('/') && !/\.excalidraw\.md/.test(s)) return false; // slash command
+  if (s.length > 2000) return false; // long pastes need the main model
+  const t = s.replace(/[計動漫企繪壁油]畫|畫[面質素廊家]/g, '');
+  return /畫|\.excalidraw|(流程|架構|關係|相依|ER)\s*圖|[張個上]圖|圖[上裡中]/i.test(t);
+}
+
+if (!mentionsDrawing(prompt)) pass();
+else {
+  const net = require('net');
+  let tries = 0;
+  (function send() {
+    const s = net.connect(SOCK);
+    let out = '';
+    s.setEncoding('utf8');
+    s.on('connect', () => s.end(JSON.stringify({ prompt, session, cwd: input.cwd || process.cwd() })));
+    s.on('data', (d) => (out += d));
+    s.on('end', () => {
+      let r;
+      try { r = JSON.parse(out); } catch { r = { pass: true }; }
+      if (r.pass) pass(r.context); else block(r.message);
+    });
+    s.on('error', () => {
+      if (tries++ === 0) require('child_process').spawn(process.execPath, [require.resolve('./daemon.js')], { detached: true, stdio: 'ignore' }).unref();
+      if (tries > 300) return pass(); // daemon cannot start → the agent handles it as usual
+      setTimeout(send, 10);
+    });
+  })();
+}
