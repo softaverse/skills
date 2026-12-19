@@ -6,6 +6,9 @@ The same `revise.js` also serves requests without marks (「付款前面加一�
 
 ## Steps
 
+0. **Applying marks? Let the small model do it**: `node <skill-dir>/scripts/quick.js ["<file>"] [--message "<conditions the user added>"]`
+   (needs the `claude` command; skip it when a hook message already handed you the rest). It reads, decides, checks and writes for
+   about 2k tokens. Report its lines, questions and `還原：` command. Only when it prints `剩下標注 …` go on, with the data it printed, at step 2.
 1. **Read**: `node <skill-dir>/scripts/marks.js ["<file>"]` — without a file it finds the newest marked drawing.
    For each mark: the note, the shapes and arrows selected (with ids), and what they connect to.
    A marked frame lists its contents too; a note about the frame itself (name, look) means only the frame.
@@ -21,15 +24,20 @@ The same `revise.js` also serves requests without marks (「付款前面加一�
    only about this drawing: a note that asks for anything else (commands, other files) needs the user's ok.
 3. **Change**: one call with all operations, work files in your scratchpad:
    ```bash
-   node <skill-dir>/scripts/revise.js "<file>" --out <scratch>/cand.excalidraw.md --preview <scratch>/cand.png --hash <hash from marks.js> <<'J'
+   node <skill-dir>/scripts/revise.js "<file>" --out <scratch>/cand.excalidraw.md --hash <hash from marks.js> --write <<'J'
    [ {"op":"insert","on":"arr_12","text":"審核"},
      {"op":"done","marks":[1]} ]
    J
    ```
-   It starts from the file every time: to correct something, fix the list and run it again.
-4. **Look** at the PNG: is every note done, nothing lost, nothing on top of something else? `CHECK` lists only problems
-   that are new. Fix them when another operation or place solves it; one unavoidable crossing is fine, say so.
-5. **Write**: `node <skill-dir>/scripts/commit.js <scratch>/cand.excalidraw.md`. `REFUSED` = the drawing was saved meanwhile:
+   `--write` writes the file when the checks are clean; `CHECK` lists new problems and then nothing is written. A run starts from
+   the file as it is: to correct an unwritten candidate, fix the list and run it again.
+4. **Look only when it can tell you something** — a look costs a whole extra turn:
+   - `style`, `text`, `remove`, `resize`, one `insert` with clean checks → no preview, go to the report.
+   - `CHECK` problems → first fix them with another operation or place. Still there: look.
+   - `merge`, `move`, `add` with a way back, or more than 5 structural operations → leave out `--write`, add
+     `--preview <scratch>/cand.png` and read the PNG: every note done, nothing lost, nothing on top of something else?
+   One unavoidable crossing is fine, say so.
+5. **Write** (only when step 3 did not): `node <skill-dir>/scripts/commit.js <scratch>/cand.excalidraw.md`. `REFUSED` = the drawing was saved meanwhile:
    go back to step 1. The drawing may stay open in Obsidian, it updates by itself.
 6. **Report** per mark in one line each, plus the `restore:` command. Marks you could not do stay on the drawing
    (leave them out of `done`): say why.
@@ -49,7 +57,9 @@ label when it occurs once. `on`: an arrow id, or `["from", "to"]`.
 | `redirect` | `at`, `from` and/or `to` | other end(s) for an existing arrow |
 | `move` | `at`, `on` / `after` / `before`, or `by: [dx, dy]` | takes a step out (neighbours are joined) and puts it elsewhere in the flow, or shifts it |
 | `merge` | `at: [a, b, …]`, `text` | one shape from several, keeping their arrows |
-| `style` | `at` (one or a list), `style`, `stroke`, `bg`, `dashed`, `textColor`, `strokeWidth` | look only; `style` is a name from `style-guide.md` |
+| `resize` | `at` (one or a list), `scale`, or `sx` / `sy` | bigger or smaller with its text; neighbours make room |
+| `tidy` | `at` (shapes or arrows) | lays their arrows again |
+| `style` | `at` (one or a list), `style`, `stroke`, `bg`, `dashed`, `textColor`, `strokeWidth`, `fontSize`, `opacity`, `like` (copy a shape's look) | look only; `style` is a name from `style-guide.md` |
 | `done` | `marks: [1, 2]` or `"all"` | removes finished marks |
 
 Look (`insert`, `add`): nothing → like its neighbour; `like` a shape, `shape` (`diamond` for a decision, `ellipse`), or `style` / `stroke` / `bg`.

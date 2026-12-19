@@ -60,7 +60,8 @@ drawings. Report in one or two sentences, including anything you assumed.
 ## Changing an existing drawing — 「照標注改」「照我標的改」, or adding, removing, moving, merging steps
 
 The user can mark elements in Obsidian and write on the drawing what should change. Read `references/revise.md` and
-follow it: `marks.js` lists the notes with their targets, `revise.js` changes only those places, `commit.js` writes.
+follow it: `quick.js` hands the marks to a small model and writes the result for about 2k tokens; only what is left needs you, with
+`revise.js`, which changes only those places. Preview only where `revise.md` says so.
 
 ## Everything else
 

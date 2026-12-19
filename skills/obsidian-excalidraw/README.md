@@ -84,6 +84,14 @@ node ~/.claude/skills/obsidian-excalidraw/scripts/install-marker.js "<vault 資�
 - 循序圖和表格只能改文字和樣式，其他修改要重畫那一部分。
 - 不用標注也可以直接說「付款前面加一步審核」。
 
+**裝了下方的 hook，標注不會經過主對話，用量約 2,000 tokens。** 程式只把有標注的那張圖整理成幾行文字，交給小模型決定怎麼改，排版、檢查和寫入都由程式完成。標注怎麼寫都可以，不用固定說法，例如「弄得醒目一點」「這兩個收成一個就叫儲存層」「小一點，不重要」。
+
+- 先用 Haiku；回答不合理或改完會重疊時，只把那幾個標注交給 Sonnet 重做。兩個都做不到才交給主 AI。
+- 標注看不出要改什麼時會反問你：改寫那張便利貼，再說一次「照標注改」。
+- 可以附帶條件，例如「照標注改，但第二個先不要」。
+- 這種修改不會看預覽圖，只由程式檢查重疊、交叉和箭頭脫落。結果會列出改了什麼，並附上還原指令。
+- 想換模型，設定環境變數 `OBSIDIAN_EXCALIDRAW_MARK_MODELS`（預設 `haiku,sonnet`，依序嘗試）。
+
 ## 快速畫圖（選用，只支援 Claude Code）
 
 裝上 hook 後，用平常講話的方式要求畫圖，就會由本機程式和一次小模型（Sonnet）呼叫整理成草稿。流程裡有判斷，或是畫循序圖、狀態圖時，主 AI 會先問你幾個會改變圖的問題，確認後才畫；其他情況直接畫好，不經過主 AI。支援 macOS 和 Linux。
@@ -122,6 +130,7 @@ node ~/.claude/skills/obsidian-excalidraw/scripts/install-marker.js "<vault 資�
 | 「畫線框圖／故事板，…」 | 直接畫。適合討論版面和順序，不是設計稿；人物是火柴人 |
 | 「幫我畫客人訂便當，店家做好後外送」（沒說圖種） | 主 AI 先問你要畫哪一種，並建議幾種適合的；加上「直接畫」就畫流程圖 |
 | 「剛才那張圖，結帳付款改成線上付款」 | 修改圖上的文字 |
+| 「照標注改」 | 小模型決定怎麼改，程式修改並檢查，通常 3–10 秒；做不到的才交給主 AI |
 
 同一個對話裡，第一次要提到圖檔路徑，之後會沿用同一張。新內容加在現有內容下方，每次寫入前都會備份。
 
@@ -227,6 +236,14 @@ This puts the script 「標注修改」 into the Excalidraw plugin's script fold
 - In sequence diagrams and tables only text and style can change; anything else means redrawing that part.
 - Marks are optional: "add a review step before payment" works too.
 
+**With the hook below installed, marks do not go through the main conversation and take about 2,000 tokens.** Local code turns only the marked diagram into a few lines of text, a small model decides what to change, and local code does layout, checks and writing. Write the notes any way you like, in any language: "make it stand out", "merge these two into Storage", "smaller, not important".
+
+- Haiku goes first. When its answer makes no sense or the result would overlap, only those notes go to Sonnet. The main model gets what neither could do.
+- When a note does not say what to change, you get a question back: rewrite the note and say 「照標注改」 again.
+- You can add conditions: 「照標注改，但第二個先不要」 ("apply my marks, but not the second one yet").
+- These changes are not checked against a preview image, only by code for overlaps, crossings and loose arrows. The result lists what was changed and a restore command.
+- To use other models, set `OBSIDIAN_EXCALIDRAW_MARK_MODELS` (default `haiku,sonnet`, tried in order).
+
 ### Fast drawing (optional, Claude Code only)
 
 With the hook installed, drawing requests in plain language are turned into a draft by local code plus one small-model (Sonnet) call. For a process with decisions, a sequence or a state diagram, the main model first asks you the questions that would change the drawing, then draws; everything else is drawn right away without the main model. macOS and Linux.
@@ -265,6 +282,7 @@ Add this under `hooks` in `~/.claude/settings.json` (if you already have `UserPr
 | 「畫線框圖／故事板，…」 (wireframe / storyboard) | Drawn right away. Meant for discussing layout and order, not as a finished design; people are stick figures |
 | 「幫我畫客人訂便當，店家做好後外送」 (no type named) | The main model asks which kind you want and suggests a few; with 「直接畫」 you get a flowchart |
 | 「剛才那張圖，結帳付款改成線上付款」 (rename a label) | Changes the text in the drawing |
+| 「照標注改」 (apply my marks) | A small model decides, local code changes and checks, usually 3–10 s; the main model only gets what that could not do |
 
 Mention the drawing's path once per conversation; later requests reuse it. New content goes below what is already there, and every write makes a backup first.
 

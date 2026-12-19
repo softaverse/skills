@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 // Change an existing drawing in place: only what is asked for, everything else stays where the user put it.
-//   node revise.js "<file.excalidraw.md>" --out <candidate.excalidraw.md> [--preview p.png] [--hash <from marks.js>] < ops.json
+//   node revise.js "<file.excalidraw.md>" --out <candidate.excalidraw.md> [--preview p.png] [--hash <from marks.js>] [--write] < ops.json
+// --write: write the file right away when the checks are clean
 // Writes a candidate (the file itself is untouched) for commit.js. Format: references/revise.md
 'use strict';
 const fs = require('fs');
@@ -20,6 +21,7 @@ class Reviser {
   constructor(doc) {
     this.doc = doc; this.S = new Scene(doc); this.ids = {}; this.laid = new Set(); this.log = []; this.notes = [];
     this.marks = marks(this.S).list; this.was = new Map(this.S.live().map((e) => [e.id, [e.x, e.y]])); this.refresh();
+    this.aimed = new Set(); this.square = new Map(this.M.edges.map((e) => [e.a.id, legs(this.path(e.a))]).filter(([, d]) => d)); // arrows made of level and upright pieces only
     this.before = this.problems();
     this.linked = new Set(this.M.edges.flatMap((e) => [e.from, e.to]).filter(Boolean).map((u) => u.id));
   }
@@ -70,7 +72,8 @@ class Reviser {
       for (const { u } of N) if (u !== e.from && u !== e.to && s.some((x) => hits(x, M.box(u), -2))) add(`h|${e.a.id}|${u.id}`, `${en(e)} runs through ${name(u)}`);
       for (const { e: f, s: z } of E.slice(i + 1)) if (s.some((x) => z.some((y) => crosses(x, y)))) add(`x|${[e.a.id, f.a.id].sort()}`, `${en(e)} crosses ${en(f)}`);
       const [p, q] = ends(e.a);
-      for (const [bind, u, pt] of [[e.a.startBinding, e.from, p], [e.a.endBinding, e.to, q]]) if (bind && u && dist(pt, M.box(u)) > 26) add(`d|${e.a.id}|${u.id}`, `${en(e)} no longer touches ${name(u)}`);
+      for (const [bind, u, pt] of [[e.a.startBinding, e.from, p], [e.a.endBinding, e.to, q]]) if (bind && u) { const z = M.box(u); if (dist(pt, z) > 16) add(`d|${e.a.id}|${u.id}`, `${en(e)} no longer touches ${name(u)}`); else if (u.main.type === 'rectangle' && !u.area && contains(grow(z, -6), { x: pt[0], y: pt[1], w: 0, h: 0 })) add(`i|${e.a.id}|${u.id}`, `${en(e)} ends inside ${name(u)}`); }
+      if (this.square.has(e.a.id) && !this.laid.has(e.a.id) && !legs(this.path(e.a))) add(`s|${e.a.id}`, `${en(e)} became slanted`);
       if (e.label) {
         const b = grow(this.labelBox(e), -3);
         for (const { u } of N) if (intersects(b, M.box(u))) add(`l|${e.a.id}|${u.id}`, `label "${one(e.label.text)}" covers ${name(u)}`);
@@ -197,8 +200,46 @@ class Reviser {
     this.labelArrow(x);
   }
   // Excalidraw lays the ends anew whenever a shape changes: `focus` says where on the side (-1..1) the line goes to.
+  // An arrow of level and upright pieces whose end was moved: the pieces next to the end come along, so the corners stay square.
+  squareUp(x) {
+    const dir = this.square.get(x.a.id), P = this.path(x.a), n = P.length - 1;
+    if (!dir || dir.length !== n || !x.from || !x.to) return false;
+    const runs = []; dir.forEach((d, i) => { const r = runs[runs.length - 1]; if (r && r.d === d) r.to = i + 1; else runs.push({ d, from: i, to: i + 1 }); });
+    const c = (d) => (d === 'h' ? 1 : 0), last = runs[runs.length - 1], Q = P.map((p) => [...p]);
+    if (runs.length === 1) { // one straight line: a height (or place) both shapes share
+      const i = c(dir[0]), k = i ? 'y' : 'x', s = i ? 'h' : 'w', A = this.M.box(x.from), B = this.M.box(x.to), lo = Math.max(A[k], B[k]) + 8, hi = Math.min(A[k] + A[s], B[k] + B[s]) - 8;
+      if (hi < lo) return false;
+      const at = Math.min(hi, Math.max(lo, P[0][i])); Q.forEach((p) => { p[i] = at; });
+    } else {
+      runs.forEach((r) => { r.at = r === last ? P[n][c(r.d)] : P[r.from][c(r.d)]; });
+      for (const r of runs) for (let j = r.from; j <= r.to; j++) Q[j][c(r.d)] = r.at;
+    }
+    const b = [this.M.box(x.from), this.M.box(x.to)], leaves = (p, q, z, d) => { const i = d === 'h' ? 0 : 1, k = i ? 'y' : 'x', s = i ? 'h' : 'w', mid = z[k] + z[s] / 2; return (q[i] - p[i]) * (p[i] - mid) > 0 && Math.abs(q[i] - p[i]) >= 8; };
+    if (!leaves(Q[0], Q[1], b[0], dir[0]) || !leaves(Q[n], Q[n - 1], b[1], dir[n - 1])) return false;
+    this.setPath(x.a, Q); this.syncLabel(x); this.aimed.add(x.a.id); return true;
+  }
+  // The second look after all changes: arrows that ended up slanted, loose, inside a shape or in the way are put right,
+  // first by moving their corners, then by laying them again. Kept only when the drawing gets better.
+  tidy() {
+    const fresh = () => [...this.problems().keys()].filter((k) => !this.before.has(k) && !k.startsWith('w'));
+    const hurt = (ks) => this.M.edges.filter((x) => x.from && x.to && !this.M.fixedAt(bbox(x.a)) && ks.some((k) => k.split(/[|,]/).includes(x.a.id)));
+    let ks = fresh(); if (!ks.length) return;
+    const first = ks.length;
+    for (const x of hurt(ks.filter((k) => /^[sid]\|/.test(k)))) {
+      if (this.squareUp(x) && !fresh().some((k) => /^[sidh]\|/.test(k) && k.includes(x.a.id))) continue;
+      this.layArrow(x);
+    }
+    ks = fresh(); if (ks.length) this.settle(hurt(ks));
+    const left = fresh().length; if (left < first) this.notes.push(`second look: put ${first - left} thing${first - left > 1 ? 's' : ''} right`);
+  }
+  // lay arrows again: those given, or all arrows of the shapes given
+  op_tidy({ at }) {
+    const list = new Set(); for (const ref of [at].flat()) { const r = this.find(ref); if (r.edge) list.add(r.edge); else if (r.unit) this.M.edges.filter((e) => e.from === r.unit || e.to === r.unit).forEach((e) => list.add(e)); }
+    const todo = [...list].filter((x) => x.from && x.to); if (!todo.length) throw new Error('no arrows there');
+    todo.forEach((x) => this.free(x.a)); for (const x of todo) this.layArrow(x); this.settle(todo); this.log.push(`laid ${todo.length} arrows again`);
+  }
   aimAll() {
-    for (const x of this.M.edges) if (this.laid.has(x.a.id) && x.from && x.to) { const P = this.path(x.a), n = P.length - 1; this.aim(x.a.startBinding, this.shape(x.from), P[0], P[1]); this.aim(x.a.endBinding, this.shape(x.to), P[n], P[n - 1]); }
+    for (const x of this.M.edges) if ((this.laid.has(x.a.id) || this.aimed.has(x.a.id)) && x.from && x.to) { const P = this.path(x.a), n = P.length - 1; this.aim(x.a.startBinding, this.shape(x.from), P[0], P[1]); this.aim(x.a.endBinding, this.shape(x.to), P[n], P[n - 1]); }
   }
   aim(bind, { box }, p, next) {
     if (!bind) return;
@@ -270,7 +311,7 @@ class Reviser {
   // ---------------------------------------------------------------- shapes
   styleOf(o) {
     if (o && o.style && !STYLES[o.style]) throw new Error(`unknown style "${o.style}". Known: ${Object.keys(STYLES).filter((k) => !k.startsWith('_')).join(' ')}`);
-    return { ...(o && o.style ? STYLES[o.style] : {}), ...Object.fromEntries(['stroke', 'bg', 'dashed', 'textColor', 'strokeWidth', 'shape'].filter((k) => o && o[k] !== undefined).map((k) => [k, o[k]])) };
+    return { ...(o && o.style ? STYLES[o.style] : {}), ...Object.fromEntries(['stroke', 'bg', 'dashed', 'textColor', 'strokeWidth', 'shape', 'fontSize', 'opacity'].filter((k) => o && o[k] !== undefined).map((k) => [k, o[k]])) };
   }
   newShape(op, beside) {
     const S = this.S, plain = (u) => u && u.kind === 'box' && !u.area && u.parts.length <= 2 && u.texts.length === 1 && u.texts[0].containerId, st = this.styleOf(op);
@@ -498,10 +539,11 @@ class Reviser {
   }
   op_style(op) {
     const st = this.styleOf(op), S = this.S;
-    if (!Object.keys(st).length) throw new Error('"style" needs "style", "stroke", "bg", "dashed", "textColor" or "strokeWidth"');
+    if (op.like) { const m = this.unit(op.like), t = m.texts[0]; for (const [k, v] of Object.entries({ stroke: m.main.strokeColor, bg: m.main.backgroundColor, dashed: m.main.strokeStyle === 'dashed', strokeWidth: m.main.strokeWidth, textColor: t && t.strokeColor })) if (st[k] === undefined && v !== undefined) st[k] = v; }
+    if (!Object.keys(st).length) throw new Error('"style" needs "style", "stroke", "bg", "dashed", "textColor", "strokeWidth", "fontSize", "opacity" or "like"');
     for (const ref of [op.at].flat()) {
       const r = this.find(ref);
-      if (r.edge) { const a = r.edge.a; if (st.stroke) a.strokeColor = st.stroke; if (st.dashed != null) a.strokeStyle = st.dashed ? 'dashed' : 'solid'; if (st.strokeWidth) a.strokeWidth = st.strokeWidth; S.bump(a); if (r.edge.label && (st.textColor || st.stroke)) { r.edge.label.strokeColor = st.textColor || st.stroke; S.bump(r.edge.label); } this.log.push('restyled an arrow'); continue; }
+      if (r.edge) { const a = r.edge.a; if (st.stroke) a.strokeColor = st.stroke; if (st.dashed != null) a.strokeStyle = st.dashed ? 'dashed' : 'solid'; if (st.strokeWidth) a.strokeWidth = st.strokeWidth; if (st.opacity != null) a.opacity = st.opacity; S.bump(a); if (r.edge.label && st.fontSize) { const t = r.edge.label, z = measure(t.text, st.fontSize); Object.assign(t, { fontSize: st.fontSize, width: z.w, height: z.h }); this.syncLabel(r.edge); S.bump(t); } if (r.edge.label && (st.textColor || st.stroke)) { r.edge.label.strokeColor = st.textColor || st.stroke; S.bump(r.edge.label); } this.log.push('restyled an arrow'); continue; }
       const u = r.unit; if (!u) throw new Error('a frame has no style');
       const ghost = (e) => e.opacity === 0 || (e.strokeColor === 'transparent' && e.backgroundColor === 'transparent'); // hit area of a symbol
       const was = { s: u.main.strokeColor };
@@ -515,7 +557,48 @@ class Reviser {
         }
         S.bump(e);
       }
+      if (st.opacity != null) for (const e of u.parts) if (!ghost(e)) { e.opacity = st.opacity; S.bump(e); }
+      if (st.fontSize) for (const t of u.texts) { const z = measure(t.text, st.fontSize), id = u.id; Object.assign(t, { fontSize: st.fontSize, width: z.w, height: z.h }); S.bump(t); if (u.kind === 'box' && !u.area) this.fit(this.unit(id), t); }
       this.log.push(`restyled "${one(u.label) || u.kind}"`);
+    }
+  }
+  // the edge or middle line a shape shares with others of its diagram; it stays there when the shape shrinks
+  line(u, k, s) {
+    const b = this.M.box(u), near = [...this.cluster(u).set].filter((v) => v.parts && v !== u && v.kind === 'box' && !v.area).map((v) => this.M.box(v));
+    const best = [[0.5, 0], [0, 0], [1, 0]].map(([t]) => [t, near.filter((q) => Math.abs(q[k] + q[s] * t - b[k] - b[s] * t) < 3).length]).sort((p, q) => q[1] - p[1])[0];
+    return b[k] + b[s] * (best[1] ? best[0] : 0.5);
+  }
+  // bigger: grows to the right and down, pushing neighbours away; smaller: shrinks around its middle. Text keeps its proportion.
+  op_resize({ at, scale, sx = scale, sy = scale }) {
+    sx = Number(sx ?? 1); sy = Number(sy ?? 1);
+    if (!(sx >= 0.2 && sx <= 6 && sy >= 0.2 && sy <= 6) || (sx === 1 && sy === 1)) throw new Error('"resize" needs "scale" (or "sx", "sy") between 0.2 and 6');
+    for (const ref of [at].flat()) {
+      let u = this.unit(ref); this.free(u);
+      if (u.area) throw new Error(`"${one(u.label)}" is a boundary around other things and cannot be resized`);
+      const id = u.id, b = { ...this.M.full(u) }, dw = Math.max(0, b.w * (sx - 1)), dh = Math.max(0, b.h * (sy - 1));
+      const inWay = (z) => this.solids().some((v) => v !== u && !intersects(b, this.M.full(v)) && intersects(z, this.M.full(v)));
+      const right = dw && inWay({ x: b.x + b.w, y: b.y, w: dw + 24, h: b.h }), below = dh && inWay({ x: b.x, y: b.y + b.h, w: b.w + dw, h: dh + 24 });
+      if (right) this.makeRoom(u, 'x', b.x + b.w + 1, dw);
+      if (below) this.makeRoom(this.unit(id), 'y', b.y + b.h + 1, dh);
+      u = this.unit(id);
+      const f = { ...this.M.full(u) }, was = { ...this.M.box(u) }, ox = sx < 1 ? this.line(u, 'x', 'w') : f.x, oy = sy < 1 ? this.line(u, 'y', 'h') : f.y, k = sx === sy ? sx : 1;
+      const paths = this.M.edges.filter((e) => (e.from === u || e.to === u) && e.from && e.to).map((x) => [x.a.id, this.path(x.a)]);
+      for (const e of u.parts) {
+        if (e.type === 'text') { const mx = e.x + e.width / 2, my = e.y + e.height / 2; e.fontSize *= k; e.width *= k; e.height *= k; e.x = ox + (mx - ox) * sx - e.width / 2; e.y = oy + (my - oy) * sy - e.height / 2; } else {
+          e.x = ox + (e.x - ox) * sx; e.y = oy + (e.y - oy) * sy; e.width *= sx; e.height *= sy; if (e.points) e.points = e.points.map((p) => [p[0] * sx, p[1] * sy]);
+        }
+        this.S.bump(e);
+      }
+      for (const t of u.texts) if (t.containerId === u.main.id) this.S.place(t);
+      this.refresh(); u = this.unit(id);
+      const now = this.M.box(u), put = (v, p, w, q, z) => (v <= p ? q + v - p : v >= p + w ? q + z + v - p - w : q + (v - p) / w * z); // an end keeps its gap and its share of the side
+      for (const [aid, P] of paths) {
+        const x = this.M.edges.find((e) => e.a.id === aid), Q = P.map((p) => [...p]);
+        for (const [j, v] of [[0, x.from], [P.length - 1, x.to]]) if (v === u) Q[j] = [put(P[j][0], was.x, was.w, now.x, now.w), put(P[j][1], was.y, was.h, now.y, now.h)];
+        if (this.square.has(aid)) { this.setPath(x.a, Q); if (this.squareUp(x)) continue; this.setPath(x.a, P); }
+        const kept = this.follow(P, Q); if (kept && legs(kept)) this.repath(x, kept); else this.layArrow(x);
+      }
+      this.adopt(u); this.log.push(`resized "${one(u.label) || u.kind}"`); this.refresh();
     }
   }
   op_merge({ at, text }) {
@@ -555,6 +638,8 @@ class Reviser {
     this.log.push(`cleared mark ${list.map((m) => m.n).join(', ')}`);
   }
 }
+// 'h' / 'v' for every piece of a path, or null when one is slanted
+const legs = (P) => { const d = P.slice(1).map((p, i) => (Math.abs(p[1] - P[i][1]) < 1.5 ? 'h' : Math.abs(p[0] - P[i][0]) < 1.5 ? 'v' : null)); return d.length && d.every(Boolean) ? d : null; };
 // without points in the middle of a straight stretch
 const corners = (P) => P.filter((p, i) => !i || i === P.length - 1 || Math.abs((p[0] - P[i - 1][0]) * (P[i + 1][1] - p[1]) - (p[1] - P[i - 1][1]) * (P[i + 1][0] - p[0])) > 0.01 * (Math.hypot(p[0] - P[i - 1][0], p[1] - P[i - 1][1]) + 1));
 const rid = (n) => [...require('crypto').randomBytes(n)].map((b) => '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz'[b % 62]).join('');
@@ -564,7 +649,7 @@ function revise(file, ops, out, hash) {
   if (hash && !doc.hash.startsWith(hash)) throw new Error('the drawing changed since marks.js read it: run marks.js again');
   const R = new Reviser(doc), list = Array.isArray(ops) ? ops : ops.ops;
   list.forEach((op, i) => { try { R.run(op); } catch (e) { e.message = `op ${i + 1} (${op.op}): ${e.message}`; throw e; } });
-  R.carryMarks(); R.aimAll();
+  R.refresh(); R.tidy(); R.carryMarks(); R.aimAll();
   const S = R.S, now = R.problems(), fresh = [...now].filter(([k]) => !R.before.has(k)).map(([, t]) => t);
   // an arrow whose other end vanished is easy to overlook
   for (const u of R.solids()) if ((S.added.has(u.main.id) || R.linked.has(u.id)) && !R.M.edges.some((e) => e.from === u || e.to === u)) fresh.push(`"${one(u.label)}" has no arrow ${S.added.has(u.main.id) ? '' : 'any more'}`.trim());
@@ -582,12 +667,14 @@ module.exports = { revise, Reviser };
 if (require.main === module) {
   try {
     const a = process.argv.slice(2), flag = (n) => { const i = a.indexOf('--' + n); return i >= 0 ? a[i + 1] : undefined; }, out = flag('out');
-    if (!a[0] || a[0].startsWith('--') || !out) { console.error('usage: node revise.js "<file.excalidraw.md>" --out <candidate.excalidraw.md> [--preview p.png] [--hash h] < ops.json'); process.exit(2); }
+    if (!a[0] || a[0].startsWith('--') || !out) { console.error('usage: node revise.js "<file.excalidraw.md>" --out <candidate.excalidraw.md> [--preview p.png] [--hash h] [--write] < ops.json'); process.exit(2); }
     const r = revise(a[0], JSON.parse(fs.readFileSync(0, 'utf8')), out, flag('hash'));
     r.log.forEach((l) => console.log('- ' + l)); r.notes.forEach((l) => console.log('  (' + l + ')'));
     console.log(r.fresh.length ? `CHECK (${r.fresh.length} new):\n${r.fresh.map((l) => '  ! ' + l).join('\n')}` : 'checks clean: no new overlap, crossing or loose arrow');
     if (r.left.length) console.log(`marks still on the drawing: ${r.left.join(', ')}`);
     if (flag('preview')) { const shot = () => require('child_process').spawnSync(process.execPath, [path.join(__dirname, 'preview.js'), out, '--out', flag('preview'), '--region', r.region], { encoding: 'utf8' }); let p = shot(); if (p.status) p = shot(); /* Chrome sometimes fails to start under load */ console.log((p.stdout + p.stderr).trim()); }
-    console.log(`not written yet → node "${path.join(__dirname, 'commit.js')}" "${out}"`);
+    const { commit, report } = require('./commit');
+    if (a.includes('--write') && !r.fresh.length) console.log(report(commit(out)));
+    else console.log(`not written yet → node "${path.join(__dirname, 'commit.js')}" "${out}"`);
   } catch (e) { console.error('ERROR: ' + e.message); process.exit(1); }
 }
