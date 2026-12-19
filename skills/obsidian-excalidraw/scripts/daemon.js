@@ -120,7 +120,10 @@ const resolve = (p, cwd) => path.resolve(cwd, p.replace(/^~(?=\/)/, require('os'
 
 // The drawing is any *.excalidraw.md path in the message, else the one last drawn in this session.
 function findTarget(msg, cwd, session) {
-  const m = msg.match(/"([^"\n]+\.excalidraw\.md)"/) || msg.match(/((?:~|\.{1,2})?\/[^\n"]*?\.excalidraw\.md)/) || msg.match(/([\w.-]+\.excalidraw\.md)/);
+  // Paths may contain spaces, so a path could start at any slash (「把 src/order 畫在 /vault/a.excalidraw.md」):
+  // take the first start whose folder exists.
+  const starts = [...msg.matchAll(/(?<![\w.~/-])(?:~|\.{1,2})?\/|(?<![\w./~-])[\w.-]+\//g)].map((x) => msg.slice(x.index).match(/^([^\n"]*?\.excalidraw\.md)/)).filter(Boolean);
+  const m = msg.match(/"([^"\n]+\.excalidraw\.md)"/) || starts.find((x) => fs.existsSync(path.dirname(resolve(x[1], cwd)))) || starts.pop() || msg.match(/([\w.-]+\.excalidraw\.md)/);
   if (!m) return { file: state.last[session], text: msg };
   return { file: resolve(m[1], cwd), text: msg.replace(m[0], ' ').replace(/\s+/g, ' ').trim() };
 }

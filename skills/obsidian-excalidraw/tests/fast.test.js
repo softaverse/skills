@@ -228,5 +228,7 @@ test('hook: import a file, then rename a label in plain speech, no AI involved',
     assert.match(say(`把 shop.sql 畫成圖，畫在 ${p}`).reason, /已畫好/);
     assert.match(say('剛才那張圖，users 改成會員').reason, /已修改文字（程式直接改）/);
     assert.ok(live(p).some((e) => e.text === '會員'));
+    const spaced = path.join(TMP, 'my vault (a@b.c)'); fs.mkdirSync(spaced, { recursive: true });
+    for (const q of [`把 shop/entities 畫成類別圖，畫在 ${spaced}/圖 1.excalidraw.md`, `${spaced}/圖 1.excalidraw.md 把 shop/entities 畫成類別圖`, `把 shop/entities 畫成類別圖，畫在 "${spaced}/圖 1.excalidraw.md"`]) assert.match(say(q).reason || '', /已畫好 5 個類別.*圖 1\.excalidraw\.md/, q);
   } finally { daemon.kill(); }
 });
