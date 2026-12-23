@@ -7,6 +7,9 @@
 - **Do NOT delete** the original PNG/JPG files — keep them as backup
 - **Skip files** that already have a `.webp` counterpart unless user passes `--force`
 
+- **Change references only with `scripts/update-image-references.sh`**, never with a blanket search and replace of the extension
+- **Do not guess** a reference the script leaves unchanged: open the listed line and work out the path first
+
 ## Configuration
 
 ### Default Quality
@@ -38,6 +41,10 @@ sudo apt-get install webp
 sudo dnf install webp
 ```
 
+### Check for perl
+
+`update-image-references.sh` needs `perl` 5.10 or later (no extra modules). macOS and most Linux systems already have it; minimal ones may not (`apk add perl`, `sudo dnf install perl-interpreter`).
+
 ## Target Directory
 
 **Default target:** Current project's `public/images/` directory
@@ -58,4 +65,5 @@ Convert to:
 Search for references in these file types:
 - `.tsx` — React TypeScript components
 - `.ts` — TypeScript files
+- `.jsx`, `.js` — JavaScript files
 - `.css` — CSS stylesheets

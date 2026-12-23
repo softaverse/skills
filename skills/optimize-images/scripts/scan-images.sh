@@ -12,7 +12,7 @@ fi
 
 # Find images with size info
 find "$TARGET_DIR" -type f \( -name "*.png" -o -name "*.jpg" -o -name "*.jpeg" \) \
-  -exec sh -c 'echo "{}" | xargs -I {} sh -c "stat -f%z \"{}\" 2>/dev/null || stat -c%s \"{}\" 2>/dev/null" | xargs -I @ printf "%s\t%s\n" @ "{}"' \; \
-  | awk '{print $2, $1}' | sort
+  -exec sh -c 'for f; do printf "%s\t%s\n" "$f" "$(($(wc -c < "$f")))"; done' sh {} + \
+  | sort
 
 echo "✓ Scan complete" >&2

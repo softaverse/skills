@@ -6,14 +6,14 @@ model: sonnet
 
 # Optimize Images
 
-This skill scans a directory for PNG and JPEG images, converts them to WebP format using `cwebp`, and updates source code references (`.tsx`, `.ts`, `.css` files) to point to the new `.webp` files.
+This skill scans a directory for PNG and JPEG images, converts them to WebP format using `cwebp`, and updates source code references (`.tsx`, `.ts`, `.jsx`, `.js`, `.css` files) to point to the new `.webp` files. A reference changes only when its `.webp` file exists; the rest are listed for a manual check.
 
 ## Core Workflow
 
 1. **Scan** — Find all PNG/JPG images in target directory
 2. **Plan** — Show user a table with sizes and the conversion plan
 3. **Convert** — Run `cwebp` and show before/after comparisons
-4. **Update** — Find and update source code references (with approval)
+4. **Update** — Preview with `DRY_RUN=true`, then update source code references (with approval)
 5. **Summary** — Report total savings and modified files
 
 ## Reference Routing
