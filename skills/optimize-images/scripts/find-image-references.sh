@@ -22,22 +22,24 @@ images=$(find "$IMAGE_DIR" -type f \( -name "*.png" -o -name "*.jpg" -o -name "*
 # Search for references in source code
 found_any=false
 
-for img in $images; do
+while IFS= read -r img; do
+  [ -n "$img" ] || continue
   # Search in .tsx, .ts, .css, .jsx, .js files
-  matches=$(grep -r "$img" "$SRC_DIR" \
+  matches=$(grep -rF "$img" "$SRC_DIR" \
+    --exclude-dir=node_modules --exclude-dir=.git \
     --include="*.tsx" --include="*.ts" --include="*.jsx" --include="*.js" --include="*.css" \
     -l 2>/dev/null || true)
   
   if [ -n "$matches" ]; then
     echo "=== $img ===" >&2
-    echo "$matches" | while read -r file; do
+    echo "$matches" | while IFS= read -r file; do
       # Show line numbers and context
-      grep -n "$img" "$file" | head -5 | sed 's/^/  /'
+      grep -HnF "$img" "$file" | head -5 | sed 's/^/  /'
     done
     echo ""
     found_any=true
   fi
-done
+done <<< "$images"
 
 if [ "$found_any" = false ]; then
   echo "No image references found in source code" >&2

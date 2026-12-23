@@ -1,6 +1,6 @@
 # Optimize Images
 
-用 `cwebp` 把 PNG／JPG 轉成 WebP 並壓縮，同時更新原始碼裡引用這些圖片的地方。
+用 `cwebp` 把 PNG／JPG 轉成 WebP 並壓縮，同時更新原始碼（`.tsx`、`.ts`、`.jsx`、`.js`、`.css`）裡引用這些圖片的地方。只改真的有對應 `.webp` 檔的引用，其他的保留原樣並列出來讓你確認；原圖不會刪除。
 
 [softaverse/skills](../../README.md) 收錄的 skill 之一。English version below.
 
@@ -33,6 +33,7 @@ cp -R /tmp/softaverse-skills/skills/optimize-images ~/.claude/skills/
 ## 需要的工具
 
 - `cwebp`——macOS：`brew install webp`；Debian／Ubuntu：`sudo apt install webp`；Windows：[到 Google 下載](https://developers.google.com/speed/webp/download)。
+- `perl`——更新引用時使用；macOS 與多數 Linux 已內建。
 
 ## 使用方式
 
@@ -55,7 +56,7 @@ npx skills remove optimize-images
 <details>
 <summary><strong>English</strong></summary>
 
-Converts and compresses PNG/JPG images to WebP with `cwebp`, and updates references to them in your source files.
+Converts and compresses PNG/JPG images to WebP with `cwebp`, and updates references to them in your source files (`.tsx`, `.ts`, `.jsx`, `.js`, `.css`). Only references whose `.webp` file really exists are changed; the rest stay as they are and are listed for you to check. Your original images are never deleted.
 
 Part of [softaverse/skills](../../README.md).
 
@@ -88,6 +89,7 @@ cp -R /tmp/softaverse-skills/skills/optimize-images ~/.claude/skills/
 ### Requirements
 
 - `cwebp` — macOS: `brew install webp`; Debian/Ubuntu: `sudo apt install webp`; Windows: [download from Google](https://developers.google.com/speed/webp/download).
+- `perl` — used to update references; already included in macOS and most Linux systems.
 
 ### Usage
 

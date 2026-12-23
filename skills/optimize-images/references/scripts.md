@@ -20,7 +20,7 @@ Find all PNG/JPG images and their current sizes.
 ./scripts/scan-images.sh ./public/images
 ```
 
-**Output**: Tab-separated file paths and sizes
+**Output**: Tab-separated file paths and sizes in bytes (paths may contain spaces)
 - Line 1: `/path/to/image.png` `1024000`
 - Line 2: `/path/to/image.jpg` `2048000`
 
@@ -64,11 +64,12 @@ Search source code for references to image files.
 
 **Output**: 
 - Groups matching files by image name
-- Shows line numbers and context for each match
+- Shows file, line number and context for each match
+- Skips `node_modules` and `.git`
 
 ### update-image-references.sh
 
-Replace image extension references in source code (macOS and Linux compatible).
+Point image references in source code at their converted versions (macOS and Linux compatible, needs `perl`).
 
 ```bash
 # Replace .png with .webp in src/
@@ -76,14 +77,34 @@ Replace image extension references in source code (macOS and Linux compatible).
 
 # Replace .jpg with .webp in app/
 ./scripts/update-image-references.sh ./app jpg webp
+
+# List the changes without writing them
+DRY_RUN=true ./scripts/update-image-references.sh ./src png webp
+
+# /absolute paths start from static/ instead of public/
+./scripts/update-image-references.sh ./src png webp ./static
 ```
 
 **Parameters**:
 - `$1` — Source code directory to update
 - `$2` — Old extension (without dot)
-- `$3` — New extension (without dot)
+- `$3` — New extension (without dot, default: `webp`)
+- `$4` — Optional folder that `/absolute` paths start from (default: the nearest `public/` folder, going up from each source file to the repository root)
 
-**Output**: List of updated files and total count
+**What it changes** (`.tsx`, `.ts`, `.jsx`, `.js`, `.css`):
+- Whole quoted strings (`"./hero.png"`), `url(...)`, `srcset` lists, and unquoted `src=`/`href=`/`poster=` in HTML tags, with or without `?query` and `#hash`
+- Only when the converted file exists. Relative and bare paths are looked up from the source file's folder, `/absolute` paths from the asset root
+
+**What it leaves unchanged and lists with the reason**:
+- Images that were not converted, and paths where no file is found (import aliases such as `@/hero.png`, `${variables}`, globs)
+- Strings joined to other text with `+` in front, because the full path is unknown
+- `hero.png` when `hero.jpg` sits next to it: both would be `hero.webp`
+
+**What it leaves unchanged without listing**: external URLs (`https://`, `//`, `data:`), unquoted text, comments, variables, and longer names such as `hero.png.bak`. A path in quotes counts as a reference even inside a comment or visible text.
+
+**Skipped folders** inside `$1`: `node_modules`, `.git`, `dist`, `build`, `out`, `.next`, `.nuxt`, `.output`, `.svelte-kit`, `.turbo`, `.cache`, `.vercel`, `.netlify`, `coverage`, `storybook-static`
+
+**Output** (on stderr): updated files with the line of each changed reference, the references left unchanged, and the total count. Running it again changes nothing. Exits with 1 if a file could not be read or written.
 
 ## Architecture Notes
 
@@ -102,7 +123,7 @@ According to [Claude's Agent Skills architecture](https://platform.claude.com/do
 2. **Step 2 (Plan)**: Claude processes output to show user a summary table
 3. **Step 3 (Convert)**: `bash ./scripts/convert-images.sh 80 file1.png file2.jpg` → receives conversion results
 4. **Step 4 (Find)**: `bash ./scripts/find-image-references.sh ./src ./public/images` → finds code references
-5. **Step 5 (Update)**: `bash ./scripts/update-image-references.sh ./src png webp` → updates files
+5. **Step 5 (Update)**: `DRY_RUN=true bash ./scripts/update-image-references.sh ./src png webp` → lists the changes; after approval, the same command without `DRY_RUN=true` updates files
 
 The script outputs are what inform Claude's decisions, not the script code itself.
 
@@ -113,8 +134,8 @@ The script outputs are what inform Claude's decisions, not the script code itsel
 3. **Output to stderr for logging**: `echo "message" >&2`
 4. **Output to stdout for data**: Results Claude processes go to stdout
 5. **Return structured data**: Tab-separated, one result per line for easy parsing
-6. **Handle platform differences**: Check `$OSTYPE` for macOS vs Linux (e.g., sed -i vs sed -i '')
-7. **Be explicit about environment variables**: Document when scripts use `$FORCE`, `$QUALITY`, etc.
+6. **Handle platform differences**: BSD and GNU tools differ (e.g., `sed -i`, `stat`), so prefer options both accept
+7. **Be explicit about environment variables**: Document when scripts use `$FORCE`, `$DRY_RUN`, etc.
 
 ## Testing Scripts Locally
 
