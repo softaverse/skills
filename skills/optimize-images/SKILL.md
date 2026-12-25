@@ -1,6 +1,6 @@
 ---
 name: optimize-images
-description: Convert and compress PNG/JPG images to WebP format using cwebp to reduce file size. Use when the user wants to optimize, compress, or convert images while keeping originals as backup. Includes source code reference updates.
+description: Convert and compress PNG/JPG images to WebP format using cwebp to reduce file size. Use when the user wants to optimize, compress, or convert images while keeping originals as backup (「壓縮圖片」「轉成 WebP」「圖片太大」). Includes source code reference updates.
 model: sonnet
 ---
 
