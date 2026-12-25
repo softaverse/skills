@@ -1,6 +1,6 @@
 ---
 name: write-readme
-description: Write or restructure a project README using the 8-section structure common to high-star GitHub projects (Overview, Features, Demo, Getting Started, Usage, Documentation, Contributing, License), and move Architecture / API / Database / Deployment / Troubleshooting into docs/. Use when the user asks to create, rewrite, review, or clean up a README, says their README is too long or unstructured, or is preparing a project for open source or launch.
+description: Write or restructure a project README using the 8-section structure common to high-star GitHub projects (Overview, Features, Demo, Getting Started, Usage, Documentation, Contributing, License), and move Architecture / API / Database / Deployment / Troubleshooting into docs/. Use when the user asks to create, rewrite, review, or clean up a README, says their README is too long or unstructured, or is preparing a project for open source or launch (「寫 README」「整理 README」「README 太長」).
 model: sonnet
 ---
 

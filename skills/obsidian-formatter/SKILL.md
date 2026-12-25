@@ -1,6 +1,6 @@
 ---
 name: obsidian-formatter
-description: Format markdown files for proper display in Obsidian. User mentions content doesn't display correctly in Obsidian.
+description: Format markdown files for proper display in Obsidian. Use when content doesn't display correctly in Obsidian, or when the user asks to clean up the formatting of a markdown note (「筆記顯示壞掉」「表格跑版」「整理筆記格式」「修正 Markdown 格式」).
 ---
 
 # Obsidian Formatter

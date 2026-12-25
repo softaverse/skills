@@ -1,6 +1,6 @@
 ---
 name: disk-audit
-description: Audit a macOS disk for reclaimable space — scan caches, dev-tool stores, build artifacts, node_modules, Docker, local AI models, emulator images, and large files, then report a tiered cleanup list (safe / confirm first / personal data) with sizes and commands. Use when the user says the disk is full, is low on storage, asks what can be deleted or cleaned up, or runs /disk-audit. Read-only; never deletes without explicit confirmation.
+description: Audit a macOS disk for reclaimable space — scan caches, dev-tool stores, build artifacts, node_modules, Docker, local AI models, emulator images, and large files, then report a tiered cleanup list (safe / confirm first / personal data) with sizes and commands. Use when the user says the disk is full, is low on storage, asks what can be deleted or cleaned up (「硬碟滿了」「空間不足」「清理磁碟」「什麼東西佔空間」), or runs /disk-audit. Read-only; never deletes without explicit confirmation.
 ---
 
 # Disk Audit

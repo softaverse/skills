@@ -6,7 +6,8 @@ description: >
   stage and commit changes, split a large diff into logical commits, squash or reword
   commits, review commit history for quality, or set up commit hooks/linting.
   Also trigger when the user says "commit my changes", "help me write a commit",
-  "clean up my commits", "interactive rebase", or asks about commitizen, husky,
+  "clean up my commits", "interactive rebase", 「寫 commit 訊息」「幫我 commit」「拆成幾個 commit」
+  「整理 commit」, or asks about commitizen, husky,
   conventional commits, or semantic versioning. Use this skill even if the request
   seems simple — a single commit message is still worth optimizing.
 ---
