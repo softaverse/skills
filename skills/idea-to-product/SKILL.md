@@ -4,7 +4,8 @@ description: >
   Decide whether an idea is worth building, cut it to the smallest version that proves it,
   and take it to shipped code. Routes between answering directly, challenging the idea,
   scoping an MVP, and implementing — so not every question becomes a PRD. Use when the
-  user describes a product, app, feature, or MVP they want to build, says "let's build X",
+  user describes a product, app, feature, or MVP they want to build, says "let's build X"
+  (「我想做一個…」「我有個點子」「這個值得做嗎」「規劃 MVP」),
   asks to scope or plan something, or brings a rough idea that needs to become executable
   work. For a plain how-to or technical question, answer it directly instead.
 ---

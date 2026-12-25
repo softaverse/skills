@@ -1,6 +1,6 @@
 ---
 name: code-reviewer
-description: Reviews recently written or modified code. Use when the user asks for a code review, finishes a feature, fixes a bug, or refactors code. Also use proactively after writing substantial code. Focuses on changed files only, not the entire codebase.
+description: Reviews recently written or modified code. Use when the user asks for a code review, finishes a feature, fixes a bug, or refactors code (「幫我 review」「審查程式碼」「看看有沒有 bug」). Also use proactively after writing substantial code. Focuses on changed files only, not the entire codebase.
 model: sonnet
 ---
 
